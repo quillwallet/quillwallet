@@ -1,0 +1,31 @@
+# macOS 系统文件
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode 用户个人状态与界面缓存（最重要，必须忽略）
+*.xcuserstate
+xcuserdata/
+project.xcworkspace/xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# 编译产物与归档文件
+build/
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.app
+
+# Swift Package Manager (SPM) 本地缓存
+.swiftpm/
+# 注意：如果使用 SPM，建议保留 Package.resolved 以锁定依赖版本（不要忽略它）
+
+# 环境变量与本地敏感配置
+.env
+*.p12
+*.mobileprovision
+*.provisionprofile
+

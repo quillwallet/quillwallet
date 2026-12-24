@@ -1,0 +1,405 @@
+import SwiftUI
+
+/// 单个交易意图的完整展示卡片（按意图类型拆分独立卡片，最外层单次 switch 分发）
+struct TxIntentView: View {
+    let intent: TxIntent?
+    var simulationResult: TxSimulationResult = TxSimulationResult()
+    var onEditAllowance: (() -> Void)? = nil
+    
+    var body: some View {
+        switch intent {
+        case nil:
+            loadingCard
+        case .nativeTransfer(let toAddr, let contactName, let ethAmount):
+            nativeTransferCard(toAddr: toAddr, contactName: contactName, ethAmount: ethAmount)
+            
+        case .erc20Transfer(let contractAddr, let symbol, let name, let type, _, let toAddr, let contactName, let amount, let isKnown):
+            erc20TransferCard(
+                contractAddr: contractAddr,
+                symbol: symbol,
+                name: name,
+                type: type,
+                toAddr: toAddr,
+                contactName: contactName,
+                amount: amount,
+                isKnown: isKnown
+            )
+        case .erc20Approve(let contractAddr, let symbol, let name, _, let spenderAddr, let spenderContact, let allowance, let isUnlimited, let isRevoke, let isKnown):
+            erc20ApproveCard(
+                contractAddr: contractAddr,
+                symbol: symbol,
+                name: name,
+                spenderAddr: spenderAddr,
+                spenderContact: spenderContact,
+                allowance: allowance,
+                isUnlimited: isUnlimited,
+                isRevoke: isRevoke,
+                isKnown: isKnown
+            )
+            
+        case .nftApprovalForAll(let nftContract, let operatorAddr, let operatorContact, let isApproved):
+            nftApprovalForAllCard(
+                nftContract: nftContract,
+                operatorAddr: operatorAddr,
+                operatorContact: operatorContact,
+                isApproved: isApproved
+            )
+            
+        case .contractInteraction(let contractAddr, let contactName, let ethValue, let selector):
+            contractInteractionCard(
+                contractAddr: contractAddr,
+                contactName: contactName,
+                ethValue: ethValue,
+                selector: selector
+            )
+        }
+    }
+    
+    // 1. 原生资产转账卡片
+    private func nativeTransferCard(toAddr: String, contactName: String?, ethAmount: String) -> some View {
+        let symbol = DatastoreManager.shared.currentChain.symbol
+        return cardContainer {
+            VStack(spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: "diamond.fill")
+                        .font(.caption2)
+                        .foregroundColor(.indigo)
+                    Text("发送原生资产")
+                        .font(.caption2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.secondary)
+                }
+                Text("- \(ethAmount) \(symbol)")
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundColor(.primary)
+            }
+            .padding(.vertical, 4)
+            
+            Divider()
+            
+            VStack(spacing: 8) {
+                recipientRow(title: "接收方", address: toAddr, contactName: contactName)
+            }
+        }
+    }
+    
+    // 异步解析期间的等高卡片占位
+    private var loadingCard: some View {
+        cardContainer {
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("正在解析交易详情...")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.vertical, 24)
+        }
+    }
+    
+    // 2. ERC-20 代币转账卡片
+    private func erc20TransferCard(
+        contractAddr: String,
+        symbol: String,
+        name: String,
+        type: TokenType,
+        toAddr: String,
+        contactName: String?,
+        amount: String,
+        isKnown: Bool
+    ) -> some View {
+        cardContainer {
+            VStack(spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: type == .stable ? "dollarsign.circle.fill" : "hexagon.fill")
+                        .font(.caption2)
+                        .foregroundColor(type == .stable ? .green : .accentColor)
+                    Text(isKnown ? "ERC-20 代币转账 (\(name))" : "⚠️ 未知代币合约转账")
+                        .font(.caption2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(isKnown ? .secondary : .orange)
+                }
+                Text("- \(amount) \(symbol)")
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundColor(isKnown ? .primary : .orange)
+            }
+            .padding(.vertical, 4)
+            
+            Divider()
+            
+            VStack(spacing: 8) {
+                recipientRow(title: "真实收款人", address: toAddr, contactName: contactName)
+                contractInfoRow(title: "代币合约 (\(symbol))", address: contractAddr)
+            }
+        }
+    }
+    
+    // 3. ERC-20 额度授权卡片
+    private func erc20ApproveCard(
+        contractAddr: String,
+        symbol: String,
+        name: String,
+        spenderAddr: String,
+        spenderContact: String?,
+        allowance: String,
+        isUnlimited: Bool,
+        isRevoke: Bool,
+        isKnown: Bool
+    ) -> some View {
+        cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
+            VStack(spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: isRevoke ? "checkmark.shield.fill" : (isUnlimited ? "exclamationmark.shield.fill" : "key.fill"))
+                        .font(.caption2)
+                        .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : .orange))
+                    Text(isRevoke ? "撤销代币授权 (\(name))" : (isUnlimited ? "⚠️ 高危：无限额度授权 (\(name))" : "ERC-20 额度授权 (\(name))"))
+                        .font(.caption2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : .orange))
+                }
+                Text(isRevoke ? "撤销 \(symbol) 授权" : (isUnlimited ? "无限量 \(symbol)" : "\(allowance) \(symbol)"))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : (isKnown ? .primary : .orange)))
+                
+                if let onEdit = onEditAllowance {
+                    Button(action: onEdit) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "pencil")
+                            Text("修改授权额度")
+                        }
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.accentColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.accentColor.opacity(0.1))
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
+                }
+            }
+            .padding(.vertical, 4)
+            
+            Divider()
+            
+            VStack(spacing: 8) {
+                recipientRow(title: "被授权方 (Spender)", address: spenderAddr, contactName: spenderContact)
+                contractInfoRow(title: "授权代币 (\(symbol))", address: contractAddr)
+            }
+        }
+    }
+    
+    // 4. NFT 全系列授权卡片
+    private func nftApprovalForAllCard(
+        nftContract: String,
+        operatorAddr: String,
+        operatorContact: String?,
+        isApproved: Bool
+    ) -> some View {
+        cardContainer(borderColor: isApproved ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
+            VStack(spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: isApproved ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+                        .font(.caption2)
+                        .foregroundColor(isApproved ? .red : .green)
+                    Text(isApproved ? "🚨 高危：NFT 全系列授权" : "撤销 NFT 系列授权")
+                        .font(.caption2)
+                        .fontWeight(.semibold)
+                        .foregroundColor(isApproved ? .red : .green)
+                }
+                Text(isApproved ? "授权操作全部 NFT" : "已关闭全系列权限")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundColor(isApproved ? .red : .green)
+            }
+            .padding(.vertical, 4)
+            
+            Divider()
+            
+            VStack(spacing: 8) {
+                recipientRow(title: "被授权操作员", address: operatorAddr, contactName: operatorContact)
+                contractInfoRow(title: "NFT 合约地址", address: nftContract)
+            }
+        }
+    }
+    
+    // 5. 通用智能合约交互卡片
+    private func contractInteractionCard(
+        contractAddr: String,
+        contactName: String?,
+        ethValue: String,
+        selector: String
+    ) -> some View {
+        let symbol = DatastoreManager.shared.currentChain.symbol
+        return cardContainer {
+            VStack(spacing: 6) {
+                if simulationResult.state == .reverted {
+                    HStack(spacing: 5) {
+                        Image(systemName: "xmark.octagon.fill")
+                            .font(.caption2)
+                            .foregroundColor(.red)
+                        Text("仿真失败：交易预计将会回滚")
+                            .font(.caption2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.red)
+                    }
+                    Text(simulationResult.revertReason ?? "合约执行回滚")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.red)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                } else if simulationResult.state == .success && !simulationResult.changes.isEmpty {
+                    HStack(spacing: 5) {
+                        Image(systemName: "sparkles")
+                            .font(.caption2)
+                            .foregroundColor(.indigo)
+                        Text("预计资产变化 (\(selector))")
+                            .font(.caption2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.secondary)
+                    }
+
+                    VStack(spacing: 4) {
+                        ForEach(simulationResult.changes) { item in
+                            HStack(spacing: 6) {
+                                Text("\(item.formattedDelta) \(item.displayTitle)")
+                                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                                    .foregroundColor(item.isPositive ? .green : .primary)
+
+                                if item.isUnverified {
+                                    Text("未验证")
+                                        .font(.system(size: 9, weight: .medium))
+                                        .foregroundColor(.secondary)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
+                                        .background(Color.secondary.opacity(0.12))
+                                        .cornerRadius(4)
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    HStack(spacing: 5) {
+                        Image(systemName: "cpu.fill")
+                            .font(.caption2)
+                            .foregroundColor(.indigo)
+                        Text("智能合约交互 (\(selector))")
+                            .font(.caption2)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.secondary)
+                    }
+                    Text(ethValue == "0" ? "无 \(symbol) 转出" : "- \(ethValue) \(symbol)")
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundColor(.primary)
+                }
+            }
+            .padding(.vertical, 4)
+
+            Divider()
+
+            VStack(spacing: 8) {
+                recipientRow(title: "交互合约", address: contractAddr, contactName: contactName)
+                simulationStatusRow
+            }
+        }
+    }
+
+    // 统一卡片容器与可复用子行
+    @ViewBuilder
+    private func cardContainer<Content: View>(
+        borderColor: Color = Color.primary.opacity(0.08),
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(spacing: 12) {
+            content()
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity)
+        .background(Color(nsColor: .controlBackgroundColor))
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(borderColor, lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder
+    private var simulationStatusRow: some View {
+        switch simulationResult.state {
+        case .loading:
+            HStack(spacing: 6) {
+                ProgressView()
+                    .controlSize(.small)
+                    .scaleEffect(0.75)
+                Text("正在仿真预演链上资产变化...")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+            .padding(.top, 2)
+        case .success where simulationResult.changes.isEmpty:
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark.circle")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text("仿真预演：无即时资产余额变动")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+            .padding(.top, 2)
+        case .estimated:
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark.seal")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Text("已通过交易预检（当前节点不支持资产变动仿真）")
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+            .padding(.top, 2)
+        default:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private func recipientRow(title: String, address: String, contactName: String?) -> some View {
+        HStack {
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                if let name = contactName {
+                    HStack(spacing: 3) {
+                        Image(systemName: "checkmark.shield.fill")
+                            .font(.system(size: 10))
+                        Text(name)
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                    }
+                    .foregroundColor(.green)
+                }
+                Text("\(address.prefix(6))...\(address.suffix(4))")
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundColor(contactName != nil ? .secondary : .primary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func contractInfoRow(title: String, address: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Spacer()
+            Text("\(address.prefix(6))...\(address.suffix(4))")
+                .font(.system(.caption, design: .monospaced))
+                .foregroundColor(.secondary)
+        }
+    }
+}
+

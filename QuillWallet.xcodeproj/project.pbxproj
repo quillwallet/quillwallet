@@ -1,0 +1,480 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		75BC774230DD23E4009FDA55 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 75BC774130DD23E4009FDA55 /* Assets.xcassets */; };
+		75BC774530DD23E4009FDA55 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 75BC774430DD23E4009FDA55 /* Preview Assets.xcassets */; };
+		75BC776D30DD24F0009FDA55 /* AddressBookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC774C30DD24EF009FDA55 /* AddressBookStore.swift */; };
+		75BC776E30DD24F0009FDA55 /* AddressBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC774E30DD24EF009FDA55 /* AddressBookView.swift */; };
+		75BC776F30DD24F0009FDA55 /* AuthorizedOriginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC774F30DD24EF009FDA55 /* AuthorizedOriginView.swift */; };
+		75BC777030DD24F0009FDA55 /* Datastore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775030DD24EF009FDA55 /* Datastore.swift */; };
+		75BC777130DD24F0009FDA55 /* TransactionConfirmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775130DD24EF009FDA55 /* TransactionConfirmView.swift */; };
+		75BC777230DD24F0009FDA55 /* HomeWalletView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775230DD24EF009FDA55 /* HomeWalletView.swift */; };
+		75BC777330DD24F0009FDA55 /* AddCustomTokenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775330DD24EF009FDA55 /* AddCustomTokenView.swift */; };
+		75BC777430DD24F0009FDA55 /* TokenFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775430DD24F0009FDA55 /* TokenFetcher.swift */; };
+		75BC777530DD24F0009FDA55 /* NetworkManageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775530DD24F0009FDA55 /* NetworkManageStore.swift */; };
+		75BC777630DD24F0009FDA55 /* ChangePasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775630DD24F0009FDA55 /* ChangePasswordView.swift */; };
+		75BC777730DD24F0009FDA55 /* NetworkDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775730DD24F0009FDA55 /* NetworkDetailView.swift */; };
+		75BC777830DD24F0009FDA55 /* EthSignerBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775830DD24F0009FDA55 /* EthSignerBridge.swift */; };
+		75BC777930DD24F0009FDA55 /* GasFeeEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775930DD24F0009FDA55 /* GasFeeEditorView.swift */; };
+		75BC777A30DD24F0009FDA55 /* AccountManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775A30DD24F0009FDA55 /* AccountManageView.swift */; };
+		75BC777B30DD24F0009FDA55 /* Keystore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775B30DD24F0009FDA55 /* Keystore.swift */; };
+		75BC777C30DD24F0009FDA55 /* libethsigner.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 75BC775C30DD24F0009FDA55 /* libethsigner.a */; };
+		75BC777D30DD24F0009FDA55 /* AccountDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775D30DD24F0009FDA55 /* AccountDetailView.swift */; };
+		75BC777E30DD24F0009FDA55 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775E30DD24F0009FDA55 /* KeychainHelper.swift */; };
+		75BC777F30DD24F0009FDA55 /* SignerPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */; };
+		75BC778030DD24F0009FDA55 /* TxIntentInterpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776030DD24F0009FDA55 /* TxIntentInterpreter.swift */; };
+		75BC778130DD24F0009FDA55 /* SendTransferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776130DD24F0009FDA55 /* SendTransferView.swift */; };
+		75BC778230DD24F0009FDA55 /* AuthorizedOriginStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776230DD24F0009FDA55 /* AuthorizedOriginStore.swift */; };
+		75BC778330DD24F0009FDA55 /* GasFeeProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776330DD24F0009FDA55 /* GasFeeProvider.swift */; };
+		75BC778430DD24F0009FDA55 /* TokenManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776430DD24F0009FDA55 /* TokenManageView.swift */; };
+		75BC778530DD24F0009FDA55 /* ImportAccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776530DD24F0009FDA55 /* ImportAccountView.swift */; };
+		75BC778630DD24F0009FDA55 /* QuillWalletApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776630DD24F0009FDA55 /* QuillWalletApp.swift */; };
+		75BC778730DD24F0009FDA55 /* TxIntentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776730DD24F0009FDA55 /* TxIntentView.swift */; };
+		75BC778830DD24F0009FDA55 /* NetworkSwitcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776830DD24F0009FDA55 /* NetworkSwitcherView.swift */; };
+		75BC778930DD24F0009FDA55 /* WalletWSServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776930DD24F0009FDA55 /* WalletWSServer.swift */; };
+		75BC778A30DD24F0009FDA55 /* UnlockWalletView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776A30DD24F0009FDA55 /* UnlockWalletView.swift */; };
+		75BC778B30DD24F0009FDA55 /* NetworkManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776B30DD24F0009FDA55 /* NetworkManageView.swift */; };
+		75BC778C30DD24F0009FDA55 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776C30DD24F0009FDA55 /* SettingsView.swift */; };
+		75BC778E30DD3C15009FDA55 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 75BC778D30DD3C15009FDA55 /* README.md */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		75BC773A30DD23E3009FDA55 /* QuillWallet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuillWallet.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		75BC774130DD23E4009FDA55 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		75BC774430DD23E4009FDA55 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
+		75BC774630DD23E4009FDA55 /* QuillWallet.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = QuillWallet.entitlements; sourceTree = "<group>"; };
+		75BC774C30DD24EF009FDA55 /* AddressBookStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AddressBookStore.swift; sourceTree = "<group>"; };
+		75BC774D30DD24EF009FDA55 /* libethsigner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = libethsigner.h; sourceTree = "<group>"; };
+		75BC774E30DD24EF009FDA55 /* AddressBookView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AddressBookView.swift; sourceTree = "<group>"; };
+		75BC774F30DD24EF009FDA55 /* AuthorizedOriginView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AuthorizedOriginView.swift; sourceTree = "<group>"; };
+		75BC775030DD24EF009FDA55 /* Datastore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Datastore.swift; sourceTree = "<group>"; };
+		75BC775130DD24EF009FDA55 /* TransactionConfirmView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TransactionConfirmView.swift; sourceTree = "<group>"; };
+		75BC775230DD24EF009FDA55 /* HomeWalletView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeWalletView.swift; sourceTree = "<group>"; };
+		75BC775330DD24EF009FDA55 /* AddCustomTokenView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AddCustomTokenView.swift; sourceTree = "<group>"; };
+		75BC775430DD24F0009FDA55 /* TokenFetcher.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TokenFetcher.swift; sourceTree = "<group>"; };
+		75BC775530DD24F0009FDA55 /* NetworkManageStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkManageStore.swift; sourceTree = "<group>"; };
+		75BC775630DD24F0009FDA55 /* ChangePasswordView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChangePasswordView.swift; sourceTree = "<group>"; };
+		75BC775730DD24F0009FDA55 /* NetworkDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkDetailView.swift; sourceTree = "<group>"; };
+		75BC775830DD24F0009FDA55 /* EthSignerBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EthSignerBridge.swift; sourceTree = "<group>"; };
+		75BC775930DD24F0009FDA55 /* GasFeeEditorView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GasFeeEditorView.swift; sourceTree = "<group>"; };
+		75BC775A30DD24F0009FDA55 /* AccountManageView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AccountManageView.swift; sourceTree = "<group>"; };
+		75BC775B30DD24F0009FDA55 /* Keystore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Keystore.swift; sourceTree = "<group>"; };
+		75BC775C30DD24F0009FDA55 /* libethsigner.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libethsigner.a; sourceTree = "<group>"; };
+		75BC775D30DD24F0009FDA55 /* AccountDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AccountDetailView.swift; sourceTree = "<group>"; };
+		75BC775E30DD24F0009FDA55 /* KeychainHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
+		75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SignerPopoverView.swift; sourceTree = "<group>"; };
+		75BC776030DD24F0009FDA55 /* TxIntentInterpreter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TxIntentInterpreter.swift; sourceTree = "<group>"; };
+		75BC776130DD24F0009FDA55 /* SendTransferView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SendTransferView.swift; sourceTree = "<group>"; };
+		75BC776230DD24F0009FDA55 /* AuthorizedOriginStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AuthorizedOriginStore.swift; sourceTree = "<group>"; };
+		75BC776330DD24F0009FDA55 /* GasFeeProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GasFeeProvider.swift; sourceTree = "<group>"; };
+		75BC776430DD24F0009FDA55 /* TokenManageView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TokenManageView.swift; sourceTree = "<group>"; };
+		75BC776530DD24F0009FDA55 /* ImportAccountView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ImportAccountView.swift; sourceTree = "<group>"; };
+		75BC776630DD24F0009FDA55 /* QuillWalletApp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuillWalletApp.swift; sourceTree = "<group>"; };
+		75BC776730DD24F0009FDA55 /* TxIntentView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TxIntentView.swift; sourceTree = "<group>"; };
+		75BC776830DD24F0009FDA55 /* NetworkSwitcherView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkSwitcherView.swift; sourceTree = "<group>"; };
+		75BC776930DD24F0009FDA55 /* WalletWSServer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WalletWSServer.swift; sourceTree = "<group>"; };
+		75BC776A30DD24F0009FDA55 /* UnlockWalletView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UnlockWalletView.swift; sourceTree = "<group>"; };
+		75BC776B30DD24F0009FDA55 /* NetworkManageView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkManageView.swift; sourceTree = "<group>"; };
+		75BC776C30DD24F0009FDA55 /* SettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		75BC778D30DD3C15009FDA55 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		75BC773730DD23E3009FDA55 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				75BC777C30DD24F0009FDA55 /* libethsigner.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		75BC773130DD23E3009FDA55 = {
+			isa = PBXGroup;
+			children = (
+				75BC778D30DD3C15009FDA55 /* README.md */,
+				75BC773C30DD23E3009FDA55 /* QuillWallet */,
+				75BC773B30DD23E3009FDA55 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		75BC773B30DD23E3009FDA55 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				75BC773A30DD23E3009FDA55 /* QuillWallet.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		75BC773C30DD23E3009FDA55 /* QuillWallet */ = {
+			isa = PBXGroup;
+			children = (
+				75BC776630DD24F0009FDA55 /* QuillWalletApp.swift */,
+				75BC776A30DD24F0009FDA55 /* UnlockWalletView.swift */,
+				75BC775230DD24EF009FDA55 /* HomeWalletView.swift */,
+				75BC776830DD24F0009FDA55 /* NetworkSwitcherView.swift */,
+				75BC776430DD24F0009FDA55 /* TokenManageView.swift */,
+				75BC775330DD24EF009FDA55 /* AddCustomTokenView.swift */,
+				75BC775030DD24EF009FDA55 /* Datastore.swift */,
+				75BC775430DD24F0009FDA55 /* TokenFetcher.swift */,
+				75BC776130DD24F0009FDA55 /* SendTransferView.swift */,
+				75BC775130DD24EF009FDA55 /* TransactionConfirmView.swift */,
+				75BC776030DD24F0009FDA55 /* TxIntentInterpreter.swift */,
+				75BC776730DD24F0009FDA55 /* TxIntentView.swift */,
+				75BC775930DD24F0009FDA55 /* GasFeeEditorView.swift */,
+				75BC776330DD24F0009FDA55 /* GasFeeProvider.swift */,
+				75BC775530DD24F0009FDA55 /* NetworkManageStore.swift */,
+				75BC776B30DD24F0009FDA55 /* NetworkManageView.swift */,
+				75BC775730DD24F0009FDA55 /* NetworkDetailView.swift */,
+				75BC774C30DD24EF009FDA55 /* AddressBookStore.swift */,
+				75BC774E30DD24EF009FDA55 /* AddressBookView.swift */,
+				75BC776930DD24F0009FDA55 /* WalletWSServer.swift */,
+				75BC776230DD24F0009FDA55 /* AuthorizedOriginStore.swift */,
+				75BC774F30DD24EF009FDA55 /* AuthorizedOriginView.swift */,
+				75BC776C30DD24F0009FDA55 /* SettingsView.swift */,
+				75BC775630DD24F0009FDA55 /* ChangePasswordView.swift */,
+				75BC775E30DD24F0009FDA55 /* KeychainHelper.swift */,
+				75BC775A30DD24F0009FDA55 /* AccountManageView.swift */,
+				75BC776530DD24F0009FDA55 /* ImportAccountView.swift */,
+				75BC775D30DD24F0009FDA55 /* AccountDetailView.swift */,
+				75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */,
+				75BC775B30DD24F0009FDA55 /* Keystore.swift */,
+				75BC775830DD24F0009FDA55 /* EthSignerBridge.swift */,
+				75BC775C30DD24F0009FDA55 /* libethsigner.a */,
+				75BC774D30DD24EF009FDA55 /* libethsigner.h */,
+				75BC774130DD23E4009FDA55 /* Assets.xcassets */,
+				75BC774630DD23E4009FDA55 /* QuillWallet.entitlements */,
+				75BC774330DD23E4009FDA55 /* Preview Content */,
+			);
+			path = QuillWallet;
+			sourceTree = "<group>";
+		};
+		75BC774330DD23E4009FDA55 /* Preview Content */ = {
+			isa = PBXGroup;
+			children = (
+				75BC774430DD23E4009FDA55 /* Preview Assets.xcassets */,
+			);
+			path = "Preview Content";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		75BC773930DD23E3009FDA55 /* QuillWallet */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 75BC774930DD23E4009FDA55 /* Build configuration list for PBXNativeTarget "QuillWallet" */;
+			buildPhases = (
+				75BC773630DD23E3009FDA55 /* Sources */,
+				75BC773730DD23E3009FDA55 /* Frameworks */,
+				75BC773830DD23E3009FDA55 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = QuillWallet;
+			productName = QuillWallet;
+			productReference = 75BC773A30DD23E3009FDA55 /* QuillWallet.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		75BC773230DD23E3009FDA55 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1540;
+				LastUpgradeCheck = 1540;
+				TargetAttributes = {
+					75BC773930DD23E3009FDA55 = {
+						CreatedOnToolsVersion = 15.4;
+					};
+				};
+			};
+			buildConfigurationList = 75BC773530DD23E3009FDA55 /* Build configuration list for PBXProject "QuillWallet" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 75BC773130DD23E3009FDA55;
+			productRefGroup = 75BC773B30DD23E3009FDA55 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				75BC773930DD23E3009FDA55 /* QuillWallet */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		75BC773830DD23E3009FDA55 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				75BC778E30DD3C15009FDA55 /* README.md in Resources */,
+				75BC774530DD23E4009FDA55 /* Preview Assets.xcassets in Resources */,
+				75BC774230DD23E4009FDA55 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		75BC773630DD23E3009FDA55 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				75BC776E30DD24F0009FDA55 /* AddressBookView.swift in Sources */,
+				75BC777630DD24F0009FDA55 /* ChangePasswordView.swift in Sources */,
+				75BC778030DD24F0009FDA55 /* TxIntentInterpreter.swift in Sources */,
+				75BC777730DD24F0009FDA55 /* NetworkDetailView.swift in Sources */,
+				75BC778130DD24F0009FDA55 /* SendTransferView.swift in Sources */,
+				75BC777530DD24F0009FDA55 /* NetworkManageStore.swift in Sources */,
+				75BC777A30DD24F0009FDA55 /* AccountManageView.swift in Sources */,
+				75BC777830DD24F0009FDA55 /* EthSignerBridge.swift in Sources */,
+				75BC777930DD24F0009FDA55 /* GasFeeEditorView.swift in Sources */,
+				75BC778230DD24F0009FDA55 /* AuthorizedOriginStore.swift in Sources */,
+				75BC778530DD24F0009FDA55 /* ImportAccountView.swift in Sources */,
+				75BC777130DD24F0009FDA55 /* TransactionConfirmView.swift in Sources */,
+				75BC778730DD24F0009FDA55 /* TxIntentView.swift in Sources */,
+				75BC778830DD24F0009FDA55 /* NetworkSwitcherView.swift in Sources */,
+				75BC777430DD24F0009FDA55 /* TokenFetcher.swift in Sources */,
+				75BC778430DD24F0009FDA55 /* TokenManageView.swift in Sources */,
+				75BC777330DD24F0009FDA55 /* AddCustomTokenView.swift in Sources */,
+				75BC777230DD24F0009FDA55 /* HomeWalletView.swift in Sources */,
+				75BC777F30DD24F0009FDA55 /* SignerPopoverView.swift in Sources */,
+				75BC776D30DD24F0009FDA55 /* AddressBookStore.swift in Sources */,
+				75BC777E30DD24F0009FDA55 /* KeychainHelper.swift in Sources */,
+				75BC777030DD24F0009FDA55 /* Datastore.swift in Sources */,
+				75BC778330DD24F0009FDA55 /* GasFeeProvider.swift in Sources */,
+				75BC778630DD24F0009FDA55 /* QuillWalletApp.swift in Sources */,
+				75BC778C30DD24F0009FDA55 /* SettingsView.swift in Sources */,
+				75BC776F30DD24F0009FDA55 /* AuthorizedOriginView.swift in Sources */,
+				75BC777D30DD24F0009FDA55 /* AccountDetailView.swift in Sources */,
+				75BC778A30DD24F0009FDA55 /* UnlockWalletView.swift in Sources */,
+				75BC777B30DD24F0009FDA55 /* Keystore.swift in Sources */,
+				75BC778930DD24F0009FDA55 /* WalletWSServer.swift in Sources */,
+				75BC778B30DD24F0009FDA55 /* NetworkManageView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		75BC774730DD23E4009FDA55 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		75BC774830DD23E4009FDA55 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.5;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		75BC774A30DD23E4009FDA55 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = QuillWallet/QuillWallet.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"QuillWallet/Preview Content\"";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/QuillWallet",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ntop.liu.QuillWallet;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = QuillWallet/libethsigner.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		75BC774B30DD23E4009FDA55 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = QuillWallet/QuillWallet.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"QuillWallet/Preview Content\"";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/QuillWallet",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ntop.liu.QuillWallet;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = QuillWallet/libethsigner.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		75BC773530DD23E3009FDA55 /* Build configuration list for PBXProject "QuillWallet" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				75BC774730DD23E4009FDA55 /* Debug */,
+				75BC774830DD23E4009FDA55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		75BC774930DD23E4009FDA55 /* Build configuration list for PBXNativeTarget "QuillWallet" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				75BC774A30DD23E4009FDA55 /* Debug */,
+				75BC774B30DD23E4009FDA55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 75BC773230DD23E3009FDA55 /* Project object */;
+}
