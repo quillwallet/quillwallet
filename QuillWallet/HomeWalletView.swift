@@ -291,10 +291,11 @@ struct HomeWalletView: View {
                     Spacer()
 
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(info?.balance ?? "0.00")
-                            .font(.system(.subheadline, design: .monospaced))
+                        Text("\(info?.balance ?? "0.00") \(token.symbol)")
+                            .font(.system(.subheadline, design: .default))
                             .fontWeight(.medium)
-                        Text(info?.usdValue ?? "$0.00")
+                            .monospacedDigit()
+                        Text("\(info?.usdValue ?? "0.00") USD")
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
