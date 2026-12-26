@@ -5,6 +5,8 @@ Quill Wallet is a lightweight, local-first crypto wallet for Ethereum and EVM-co
 
 > A native EVM wallet living in your macOS menu bar 🪶
 
+🌐 **Website:** [quillwallet.github.io](https://quillwallet.github.io)
+
 ## Quick Start
 
 1. Build and launch Quill Wallet on macOS.
