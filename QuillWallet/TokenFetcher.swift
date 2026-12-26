@@ -105,12 +105,20 @@ extension DatastoreManager {
 
         let divisor = pow(Decimal(10), max(0, decimals))
         let value = rawDecimal / divisor
+        
+        //set digits count
+        var digitsCount = 6
+        if value >= 1000 {
+            digitsCount = 2
+        } else if value >= 10 {
+            digitsCount = 4
+        }
 
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.groupingSeparator = "" // 不加千分位逗号，方便直接展示或参与数值解析
         formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 6
+        formatter.maximumFractionDigits = digitsCount
         formatter.roundingMode = .down
 
         return formatter.string(from: value as NSDecimalNumber) ?? "0.00"
