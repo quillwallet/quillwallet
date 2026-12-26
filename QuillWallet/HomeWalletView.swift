@@ -20,6 +20,7 @@ struct HomeWalletView: View {
     // 2. 控制显示代币列表
     @ObservedObject var datastore = DatastoreManager.shared
     @State private var showTokenManage = false
+    @State private var isRefreshing: Bool = false
     
     // 3. 控制显示网络切换
     @State private var showNetworkPopover = false
@@ -67,15 +68,20 @@ struct HomeWalletView: View {
                     }
                     // 刷新资产余额
                     .task(id: "\(server.currentChain.chainId)_\(server.walletAddress)") {
-                        await loadCurrentBalances()
+                        await loadCurrentBalances(isManual: balanceMap.isEmpty)
                     }
             }
         }
     }
     
-    private func loadCurrentBalances() async {
+    private func loadCurrentBalances(isManual: Bool = false) async {
         guard let account = server.currentAccount else { return }
         let chain = datastore.currentChain
+        
+        if isManual {
+            isRefreshing = true
+        }
+        defer { isRefreshing = false }
 
         await datastore.refreshNativeBalance(chain: chain, owner: account.address)
         await datastore.refreshERC20Balances(chain: chain, owner: account.address)
@@ -208,6 +214,32 @@ struct HomeWalletView: View {
                 }
 
                 Spacer()
+                
+                // 1. 新增的手动刷新小按钮（放在“管理”左边，有账户时显示）
+                if server.currentAccount != nil {
+                    Button(action: {
+                            Task { await loadCurrentBalances(isManual: true) }
+                    }) {
+                        ZStack {
+                            if isRefreshing {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                    .transition(.opacity)
+                            } else {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundColor(.secondary)
+                                    .transition(.opacity)
+                            }
+                        }
+                        .frame(width: 20, height: 20)
+                        .contentShape(Rectangle())
+                        .animation(.easeInOut(duration: 0.2), value: isRefreshing)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isRefreshing)
+                    .help("刷新余额")
+                }
 
                 // 右侧：带图标的极简微胶囊管理按钮
                 Button(action: {
