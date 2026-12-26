@@ -84,6 +84,7 @@ extern "C" {
 
 extern char* FetchTokenInfoCGO(char* rpcURL, char* tokenAddress);
 extern char* FetchTokenInfoBatchCGO(char* rpcURL, char* tokenAddressesJSON);
+extern char* FetchBalancesBatchCGO(char* rpcURL, char* payloadJSON);
 extern char* GetNonce(char* reqJSON);
 extern char* EstimateGasAndFee(char* reqJSON);
 extern char* PersonalSign(char* privHex, char* messageHex);
@@ -93,6 +94,7 @@ extern void FreeCString(char* ptr);
 extern char* SignTypedDataV4(char* privHex, char* typedDataJSON);
 extern char* WalletGetBlockByNumber(char* rpcURL, char* block);
 extern char* WalletGetFeeHistory(char* rpcURL, char* paramsJSON);
+extern char* GetETHBalance(char* rpcURL, char* ownerAddress);
 extern char* SimulateV1(char* reqJSON);
 extern char* EstimateGas(char* reqJSON);
 extern char* DeriveAddress(char* privHex);

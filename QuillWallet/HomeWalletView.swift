@@ -62,30 +62,23 @@ struct HomeWalletView: View {
                     .zIndex(1)
                     .overlay(alignment: .topLeading) {
                         if showNetworkPopover {
-                            ZStack(alignment: .top) {
-                                // 全屏透明点击遮罩，点击空白区域自动收起菜单
-                                Color.black.opacity(0.05)
-                                    .ignoresSafeArea()
-                                    .onTapGesture {
-                                        withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
-                                            showNetworkPopover = false
-                                        }
-                                    }
-
-                                NetworkDropdownCard(
-                                    server: server,
-                                    isPresented: $showNetworkPopover,
-                                    onOpenManagement: {
-                                        showNetworkManage = true
-                                    }
-                                )
-                                .padding(.top, 44) // 保持在顶部栏正下方，去掉 .padding(.leading, 16) 即自动水平居中
-                                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-                            }
+                            networkSwitchCard
                         }
+                    }
+                    // 刷新资产余额
+                    .task(id: "\(server.currentChain.chainId)_\(server.walletAddress)") {
+                        await loadCurrentBalances()
                     }
             }
         }
+    }
+    
+    private func loadCurrentBalances() async {
+        guard let account = server.currentAccount else { return }
+        let chain = datastore.currentChain
+
+        await datastore.refreshNativeBalance(chain: chain, owner: account.address)
+        await datastore.refreshERC20Balances(chain: chain, owner: account.address)
     }
 
     private func copyAddress() {
@@ -94,6 +87,30 @@ struct HomeWalletView: View {
         withAnimation { isCopied = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             withAnimation { isCopied = false }
+        }
+    }
+    
+    // 网络选择卡片
+    private var networkSwitchCard: some View {
+        ZStack(alignment: .top) {
+            // 全屏透明点击遮罩，点击空白区域自动收起菜单
+            Color.black.opacity(0.05)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                        showNetworkPopover = false
+                    }
+                }
+
+            NetworkDropdownCard(
+                server: server,
+                isPresented: $showNetworkPopover,
+                onOpenManagement: {
+                    showNetworkManage = true
+                }
+            )
+            .padding(.top, 44) // 保持在顶部栏正下方，去掉 .padding(.leading, 16) 即自动水平居中
+            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
         }
     }
     
@@ -220,7 +237,7 @@ struct HomeWalletView: View {
             
             // 渲染列表
             List(visibleTokens) { token in
-                let balanceMap = datastore.getTokenBalanceMap(forAccount: server.walletAddress)
+                let balanceMap = self.balanceMap
                 let info = balanceMap[token.contractAddress.lowercased()]
                 HStack(spacing: 12) {
                     Image(systemName: token.displayIcon)
@@ -271,13 +288,27 @@ struct HomeWalletView: View {
         }
     }
     
+    /// 便捷重载：直接获取当前激活链与当前激活账户的原生主币持仓
+    var nativeBalance: TokenBalanceInfo {
+        guard let owner = server.currentAccount else {
+            return TokenBalanceInfo(balance: "0.00", usdValue: "")
+        }
+        return datastore.getNativeBalance(server.currentChain.chainId, accountAddress: owner.address)
+    }
+    
+    var balanceMap: [String: TokenBalanceInfo] {
+        return datastore.getTokenBalanceMap(server.currentChain.chainId, accountAddress: server.walletAddress)
+    }
+    
     private var accountDetailView: some View {
         VStack(spacing: 6) {
             Text("主账户 (Touch ID 保护)")
                 .font(.caption)
                 .foregroundColor(.secondary)
             
-            Text("$13,310.50")
+            
+            
+            Text("\(nativeBalance.balance) \(server.currentChain.symbol)")
                 .font(.system(size: 32, weight: .bold, design: .rounded))
             
             // 地址复制胶囊按钮

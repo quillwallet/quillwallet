@@ -55,5 +55,66 @@ extension DatastoreManager {
         let finalDecimals = info.decimals > 0 ? Int(info.decimals) : 18
         return FetchedTokenMetadata(address: contractAddress,symbol: finalSymbol, name: finalName, decimals: finalDecimals)
     }
+    
+    /// 1. 单独刷新当前链下指定账户的原生主币余额（写入零地址缓存）
+    @MainActor
+    func refreshNativeBalance(chain: ChainConfig, owner: String) async {
+        let cleanOwner = owner.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanOwner.isEmpty, !chain.rpcURL.isEmpty else { return }
+
+        do {
+            let rawWei = try await EthSignerBridge.getETHBalance(rpcURL: chain.rpcURL, owner: cleanOwner)
+            let formatted = Self.formatRawBalance(rawWei, decimals: 18)
+            let info = TokenBalanceInfo(balance: formatted, usdValue: "")
+            
+            let scopeKey = "\(chain.chainId)_\(cleanOwner.lowercased())"
+            balanceCache[scopeKey, default: [:]][Self.nativeTokenAddress] = info
+        } catch {
+            print("[DatastoreManager] refreshNativeBalance failed: \(error.localizedDescription)")
+        }
+    }
+    
+    /// 2. 单独批量刷新当前链下指定账户的所有 ERC-20 代币余额
+    @MainActor
+    func refreshERC20Balances(chain: ChainConfig, owner: String) async {
+        let cleanOwner = owner.trimmingCharacters(in: .whitespacesAndNewlines)
+        let chainTokens = erc20Tokens.filter { $0.chainId == chain.chainId && $0.type != .native }
+        guard !cleanOwner.isEmpty, !chain.rpcURL.isEmpty, !chainTokens.isEmpty else { return }
+
+        do {
+            let addresses = chainTokens.map { $0.contractAddress }
+            let rawBalances = try await EthSignerBridge.batchGetBalances(rpcURL: chain.rpcURL, owner: cleanOwner, tokens: addresses)
+            guard rawBalances.count == chainTokens.count else { return }
+
+            let scopeKey = "\(chain.chainId)_\(cleanOwner.lowercased())"
+            for (index, token) in chainTokens.enumerated() {
+                let formatted = Self.formatRawBalance(rawBalances[index], decimals: token.decimals)
+                let info = TokenBalanceInfo(balance: formatted, usdValue: "")
+                balanceCache[scopeKey, default: [:]][token.contractAddress.lowercased()] = info
+            }
+        } catch {
+            print("[DatastoreManager] refreshERC20Balances failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// 使用 Decimal 将最小单位十进制整数字符串精确转换为可读小数字符串（避免 Double 大数精度丢失）
+    private static func formatRawBalance(_ rawWei: String, decimals: Int) -> String {
+        guard let rawDecimal = Decimal(string: rawWei), rawDecimal > 0 else {
+            return "0.00"
+        }
+
+        let divisor = pow(Decimal(10), max(0, decimals))
+        let value = rawDecimal / divisor
+
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = "" // 不加千分位逗号，方便直接展示或参与数值解析
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = 6
+        formatter.roundingMode = .down
+
+        return formatter.string(from: value as NSDecimalNumber) ?? "0.00"
+    }
+
 }
 

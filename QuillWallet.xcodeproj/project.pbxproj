@@ -24,7 +24,6 @@
 		75BC777930DD24F0009FDA55 /* GasFeeEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775930DD24F0009FDA55 /* GasFeeEditorView.swift */; };
 		75BC777A30DD24F0009FDA55 /* AccountManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775A30DD24F0009FDA55 /* AccountManageView.swift */; };
 		75BC777B30DD24F0009FDA55 /* Keystore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775B30DD24F0009FDA55 /* Keystore.swift */; };
-		75BC777C30DD24F0009FDA55 /* libethsigner.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 75BC775C30DD24F0009FDA55 /* libethsigner.a */; };
 		75BC777D30DD24F0009FDA55 /* AccountDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775D30DD24F0009FDA55 /* AccountDetailView.swift */; };
 		75BC777E30DD24F0009FDA55 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775E30DD24F0009FDA55 /* KeychainHelper.swift */; };
 		75BC777F30DD24F0009FDA55 /* SignerPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */; };
@@ -42,6 +41,7 @@
 		75BC778B30DD24F0009FDA55 /* NetworkManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776B30DD24F0009FDA55 /* NetworkManageView.swift */; };
 		75BC778C30DD24F0009FDA55 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776C30DD24F0009FDA55 /* SettingsView.swift */; };
 		75BC778E30DD3C15009FDA55 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 75BC778D30DD3C15009FDA55 /* README.md */; };
+		75BC779130DF910F009FDA55 /* libethsigner.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 75BC778F30DF910F009FDA55 /* libethsigner.a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -50,7 +50,6 @@
 		75BC774430DD23E4009FDA55 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		75BC774630DD23E4009FDA55 /* QuillWallet.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = QuillWallet.entitlements; sourceTree = "<group>"; };
 		75BC774C30DD24EF009FDA55 /* AddressBookStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AddressBookStore.swift; sourceTree = "<group>"; };
-		75BC774D30DD24EF009FDA55 /* libethsigner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = libethsigner.h; sourceTree = "<group>"; };
 		75BC774E30DD24EF009FDA55 /* AddressBookView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AddressBookView.swift; sourceTree = "<group>"; };
 		75BC774F30DD24EF009FDA55 /* AuthorizedOriginView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AuthorizedOriginView.swift; sourceTree = "<group>"; };
 		75BC775030DD24EF009FDA55 /* Datastore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Datastore.swift; sourceTree = "<group>"; };
@@ -65,7 +64,6 @@
 		75BC775930DD24F0009FDA55 /* GasFeeEditorView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GasFeeEditorView.swift; sourceTree = "<group>"; };
 		75BC775A30DD24F0009FDA55 /* AccountManageView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AccountManageView.swift; sourceTree = "<group>"; };
 		75BC775B30DD24F0009FDA55 /* Keystore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Keystore.swift; sourceTree = "<group>"; };
-		75BC775C30DD24F0009FDA55 /* libethsigner.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libethsigner.a; sourceTree = "<group>"; };
 		75BC775D30DD24F0009FDA55 /* AccountDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AccountDetailView.swift; sourceTree = "<group>"; };
 		75BC775E30DD24F0009FDA55 /* KeychainHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
 		75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SignerPopoverView.swift; sourceTree = "<group>"; };
@@ -83,6 +81,8 @@
 		75BC776B30DD24F0009FDA55 /* NetworkManageView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkManageView.swift; sourceTree = "<group>"; };
 		75BC776C30DD24F0009FDA55 /* SettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		75BC778D30DD3C15009FDA55 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = SOURCE_ROOT; };
+		75BC778F30DF910F009FDA55 /* libethsigner.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libethsigner.a; sourceTree = "<group>"; };
+		75BC779030DF910F009FDA55 /* libethsigner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = libethsigner.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -90,7 +90,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				75BC777C30DD24F0009FDA55 /* libethsigner.a in Frameworks */,
+				75BC779130DF910F009FDA55 /* libethsigner.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -148,8 +148,8 @@
 				75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */,
 				75BC775B30DD24F0009FDA55 /* Keystore.swift */,
 				75BC775830DD24F0009FDA55 /* EthSignerBridge.swift */,
-				75BC775C30DD24F0009FDA55 /* libethsigner.a */,
-				75BC774D30DD24EF009FDA55 /* libethsigner.h */,
+				75BC778F30DF910F009FDA55 /* libethsigner.a */,
+				75BC779030DF910F009FDA55 /* libethsigner.h */,
 				75BC774130DD23E4009FDA55 /* Assets.xcassets */,
 				75BC774630DD23E4009FDA55 /* QuillWallet.entitlements */,
 				75BC774330DD23E4009FDA55 /* Preview Content */,

@@ -641,3 +641,80 @@ extension EthSignerBridge {
         }.value
     }
 }
+
+struct BatchBalancesPayload: Encodable {
+    let owner: String
+    let tokens: [String]
+}
+
+struct BatchBalancesResponse: Decodable {
+    let balances: [String]?
+    let error: String?
+}
+
+struct EthBalanceResponse: Decodable {
+    let balance: String?
+    let error: String?
+}
+
+extension EthSignerBridge {
+    static func getETHBalance(rpcURL: String, owner: String) async throws -> String {
+        try await Task.detached(priority: .userInitiated) {
+            let cRespPtr = rpcURL.withCString { cRpc in
+                owner.withCString { cOwner in
+                    GetETHBalance(
+                        UnsafeMutablePointer(mutating: cRpc),
+                        UnsafeMutablePointer(mutating: cOwner)
+                    )
+                }
+            }
+            guard let ptr = cRespPtr else {
+                throw NSError(domain: "GoBridge", code: -2, userInfo: [NSLocalizedDescriptionKey: "Cgo 返回空指针"])
+            }
+            defer { FreeCString(ptr) } // 替换为你 Go 端导出的释放函数名
+
+            let respStr = String(cString: ptr)
+            let resp = try JSONDecoder().decode(EthBalanceResponse.self, from: Data(respStr.utf8))
+            if let errMsg = resp.error, !errMsg.isEmpty {
+                throw NSError(domain: "GoBridge", code: -3, userInfo: [NSLocalizedDescriptionKey: errMsg])
+            }
+            return resp.balance ?? "0"
+        }.value
+    }
+    
+    static func batchGetBalances(
+            rpcURL: String,
+            owner: String,
+            tokens: [String]
+    ) async throws -> [String] {
+        guard !tokens.isEmpty else { return [] }
+
+        let payload = BatchBalancesPayload(owner: owner, tokens: tokens)
+        let payloadData = try JSONEncoder().encode(payload)
+        guard let payloadString = String(data: payloadData, encoding: .utf8) else {
+            throw NSError(domain: "GoBridge", code: -1, userInfo: [NSLocalizedDescriptionKey: "编码请求失败"])
+        }
+
+        return try await Task.detached(priority: .userInitiated) {
+            let cRespPtr = rpcURL.withCString { cRpc in
+                payloadString.withCString { cPayload in
+                    FetchBalancesBatchCGO(
+                        UnsafeMutablePointer(mutating: cRpc),
+                        UnsafeMutablePointer(mutating: cPayload)
+                    )
+                }
+            }
+            guard let ptr = cRespPtr else {
+                throw NSError(domain: "GoBridge", code: -2, userInfo: [NSLocalizedDescriptionKey: "Cgo 返回空指针"])
+            }
+            defer { FreeCString(ptr) } // 替换为你 Go 端导出的内存释放函数名
+
+            let respStr = String(cString: ptr)
+            let resp = try JSONDecoder().decode(BatchBalancesResponse.self, from: Data(respStr.utf8))
+            if let errMsg = resp.error, !errMsg.isEmpty {
+                throw NSError(domain: "GoBridge", code: -3, userInfo: [NSLocalizedDescriptionKey: errMsg])
+            }
+            return resp.balances ?? []
+        }.value
+    }
+}

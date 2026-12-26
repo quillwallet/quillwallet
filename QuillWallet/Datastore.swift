@@ -92,6 +92,7 @@ private struct WalletStoreData: Codable {
 /// 钱包非敏感数据持久化管理器（读写 store.json）
 final class DatastoreManager: ObservableObject {
     static let shared = DatastoreManager()
+    static let nativeTokenAddress = "0x0000000000000000000000000000000000000000"
 
     @Published var erc20Tokens: [ERC20Token] = []
     
@@ -109,8 +110,6 @@ final class DatastoreManager: ObservableObject {
             try? fileManager.createDirectory(at: vaultDir, withIntermediateDirectories: true)
         }
         
-        print("get root:", vaultDir)
-
         self.storeFileURL = vaultDir.appendingPathComponent("store.json")
         loadFromDisk()
     }
@@ -194,9 +193,20 @@ final class DatastoreManager: ObservableObject {
         }
     }
     
+    // 第一级 Key: "\(chainId)_\(ownerAddress.lowercased())"
+    // 第二级 Key: 小写代币合约地址（原生主币为 "0x0000000000000000000000000000000000000000"）
+    @Published var balanceCache: [String: [String: TokenBalanceInfo]] = [:]
+
     /// 返回 [contractAddress(小写) : TokenBalanceInfo] 映射，暂未实现，返回空字典
-    func getTokenBalanceMap(forAccount accountAddress: String) -> [String: TokenBalanceInfo] {
-        return [:]
+    func getTokenBalanceMap(_ chainId: Int, accountAddress: String) -> [String: TokenBalanceInfo] {
+        let key = "\(currentChain.chainId)_\(accountAddress.lowercased())"
+        return balanceCache[key] ?? [:]
+    }
+    
+    /// 获取指定链和账户下的原生主币持仓信息（默认返回 0 余额占位）
+    func getNativeBalance(_ chainId: Int, accountAddress: String) -> TokenBalanceInfo {
+        let scopeKey = "\(chainId)_\(accountAddress.lowercased())"
+        return balanceCache[scopeKey]?[Self.nativeTokenAddress] ?? TokenBalanceInfo(balance: "0.00", usdValue: "")
     }
     
     // 3. 在 DatastoreManager 类内部，将联系人状态和保存方法设为默认 internal 级别：
