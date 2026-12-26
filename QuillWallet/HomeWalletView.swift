@@ -24,12 +24,20 @@ struct HomeWalletView: View {
     // 3. 控制显示网络切换
     @State private var showNetworkPopover = false
     @State private var showNetworkManage = false
+    
+    // 4. 引导添加账户
+    @State private var showImportAccount = false
 
     var body: some View {
         Group {
             if showAccountManage {
                 AccountManageView(server: server, isPresented: $showAccountManage)
                 // 进入时从右侧滑入，退出时向右滑出
+                    .transition(.move(edge: .trailing))
+                    .zIndex(2)
+            } else if showImportAccount {
+                ImportAccountView(isPresented: $showImportAccount)
+                    .background(Color(nsColor: .textBackgroundColor))
                     .transition(.move(edge: .trailing))
                     .zIndex(2)
             } else if showSendTransfer {
@@ -152,45 +160,11 @@ struct HomeWalletView: View {
             .padding(.bottom, 8)
             
             // 2. 账户信息与总资产卡片
-            VStack(spacing: 6) {
-                Text("主账户 (Touch ID 保护)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                
-                Text("$13,310.50")
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                
-                // 地址复制胶囊按钮
-                Button(action: copyAddress) {
-                    HStack(spacing: 6) {
-                        Text(server.shortAddress)
-                            .font(.system(.caption, design: .monospaced))
-                        Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
-                            .font(.caption2)
-                            .foregroundColor(isCopied ? .green : .secondary)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Color.secondary.opacity(0.1))
-                    .cornerRadius(8)
-                }
-                .buttonStyle(.plain)
-                
-                // 3. 在 homeContentView 的地址复制按钮下方，加上“转账”按钮：
-                Button(action: {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
-                        showSendTransfer = true
-                    }
-                }) {
-                    Label("转账", systemImage: "arrow.up.right")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .frame(width: 120)
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.top, 6)
+            if server.currentAccount == nil {
+                emptyAccountsView
+            } else {
+                accountDetailView
             }
-            .padding(.vertical, 12)
             
             Divider()
             
@@ -295,6 +269,91 @@ struct HomeWalletView: View {
             .padding(.vertical, 8)
             .background(Color.secondary.opacity(0.05))
         }
+    }
+    
+    private var accountDetailView: some View {
+        VStack(spacing: 6) {
+            Text("主账户 (Touch ID 保护)")
+                .font(.caption)
+                .foregroundColor(.secondary)
+            
+            Text("$13,310.50")
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+            
+            // 地址复制胶囊按钮
+            Button(action: copyAddress) {
+                HStack(spacing: 6) {
+                    Text(server.shortAddress)
+                        .font(.system(.caption, design: .monospaced))
+                    Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                        .font(.caption2)
+                        .foregroundColor(isCopied ? .green : .secondary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Color.secondary.opacity(0.1))
+                .cornerRadius(8)
+            }
+            .buttonStyle(.plain)
+            
+            // 3. 在 homeContentView 的地址复制按钮下方，加上“转账”按钮：
+            Button(action: {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                    showSendTransfer = true
+                }
+            }) {
+                Label("转账", systemImage: "arrow.up.right")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .frame(width: 120)
+            }
+            .buttonStyle(.borderedProminent)
+            .padding(.top, 6)
+        }
+        .padding(.vertical, 12)
+    }
+    
+    // 空状态引导卡片
+    private var emptyAccountsView: some View {
+        VStack(spacing: 10) {
+            // 2. 居中的主副标题
+            VStack(spacing: 4) {
+                Text("暂无钱包账户")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.primary)
+
+                Text("导入私钥以管理资产与连接 DApp")
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            // 3. 轻量胶囊引导标签
+            Button(action: {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                    showImportAccount = true
+                }
+            }) {
+                Text("导入账户")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 5)
+                    .background(Color.accentColor)
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+        }
+        .padding(.vertical, 22)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .background(Color(nsColor: .controlBackgroundColor))
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+        )
     }
 }
 
