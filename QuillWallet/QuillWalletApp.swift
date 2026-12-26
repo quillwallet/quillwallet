@@ -83,6 +83,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.closePanel()
             }
         }
+        
+        // update lock state
+        observeLockState()
+    }
+    
+    private func observeLockState() {
+        server.$isUnlocked
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isUnlocked in
+                self?.updateMenuBarIcon(isUnlocked: isUnlocked)
+            }
+            .store(in: &cancellables)
+    }
+    
+    private func updateMenuBarIcon(isUnlocked: Bool) {
+        statusItem?.button?.alphaValue = isUnlocked ? 1.0 : 0.45
     }
 
     /// 同步保留你原有的图标与“新请求”动态文字提示
