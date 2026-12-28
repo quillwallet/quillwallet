@@ -10,6 +10,7 @@ struct TokenAsset: Identifiable {
 }
 
 struct HomeWalletView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @State private var isCopied = false
     // 在 HomeWalletView 顶部添加状态变量：
@@ -159,7 +160,7 @@ struct HomeWalletView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "key.horizontal")
-                        Text("管理账户")
+                        Text(i18n.homeAccountManage)
                     }
                     .font(.caption)
                 }
@@ -176,7 +177,7 @@ struct HomeWalletView: View {
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.borderless)
-                .help("安全与设置")
+                .help(i18n.homeSetting)
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
@@ -238,7 +239,7 @@ struct HomeWalletView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(isRefreshing)
-                    .help("刷新余额")
+                    .help(i18n.homeRefreshBalances)
                 }
 
                 // 右侧：带图标的极简微胶囊管理按钮
@@ -250,7 +251,7 @@ struct HomeWalletView: View {
                     HStack(spacing: 3) {
                         Image(systemName: "slider.horizontal.3")
                             .font(.system(size: 10, weight: .semibold))
-                        Text("管理")
+                        Text(i18n.homeTokenManage)
                             .font(.caption2)
                             .fontWeight(.medium)
                     }
@@ -310,7 +311,7 @@ struct HomeWalletView: View {
                 Image(systemName: "antenna.radiowaves.left.and.right")
                     .font(.caption2)
                     .foregroundColor(.green)
-                Text("本地签名服务已就绪 (127.0.0.1:8546)")
+                Text(i18n.homeServerStatus)
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 Spacer()
@@ -335,7 +336,7 @@ struct HomeWalletView: View {
     
     private var accountDetailView: some View {
         VStack(spacing: 6) {
-            Text("主账户 (Touch ID 保护)")
+            Text(i18n.homeTouchIdStatus)
                 .font(.caption)
                 .foregroundColor(.secondary)
             
@@ -366,7 +367,7 @@ struct HomeWalletView: View {
                     showSendTransfer = true
                 }
             }) {
-                Label("转账", systemImage: "arrow.up.right")
+                Label(i18n.homeTransfer, systemImage: "arrow.up.right")
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .frame(width: 120)
@@ -382,11 +383,11 @@ struct HomeWalletView: View {
         VStack(spacing: 10) {
             // 2. 居中的主副标题
             VStack(spacing: 4) {
-                Text("暂无钱包账户")
+                Text(i18n.homeEmptyHint)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.primary)
 
-                Text("导入私钥以管理资产与连接 DApp")
+                Text(i18n.homeImportHint)
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
@@ -398,7 +399,7 @@ struct HomeWalletView: View {
                     showImportAccount = true
                 }
             }) {
-                Text("导入账户")
+                Text(i18n.homeImportConfirm)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.white)
                     .padding(.horizontal, 14)

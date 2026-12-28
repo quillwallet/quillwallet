@@ -3,7 +3,8 @@ import SwiftUI
 struct NetworkDetailView: View {
     @Binding var isPresented: Bool
     let existingChain: ChainConfig?
-
+    
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject private var datastore = DatastoreManager.shared
 
     @State private var name: String = ""
@@ -25,13 +26,13 @@ struct NetworkDetailView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
 
                 Spacer()
-                Text(isEditing ? "网络详情" : "添加网络").font(.headline)
+                Text(isEditing ? i18n.networkTitleDetail : i18n.networkTitleAdd).font(.headline)
                 Spacer()
 
                 if canDelete {
@@ -43,9 +44,9 @@ struct NetworkDetailView: View {
                             .foregroundColor(.red)
                     }
                     .buttonStyle(.borderless)
-                    .help("移除网络")
+                    .help(i18n.networkDelete)
                 } else {
-                    Text("返回").hidden()
+                    Text(i18n.appNavBack).hidden()
                 }
             }
             .padding(.horizontal, 16)
@@ -84,13 +85,13 @@ struct NetworkDetailView: View {
                 symbol = existing.symbol
             }
         }
-        .alert("移除此网络？", isPresented: $showDeleteConfirm) {
-            Button("取消", role: .cancel) {}
-            Button("确认移除", role: .destructive) {
+        .alert(i18n.networkDeleteAlertTitle, isPresented: $showDeleteConfirm) {
+            Button(i18n.appCancel, role: .cancel) {}
+            Button(i18n.networkDeleteConfirm, role: .destructive) {
                 performDelete()
             }
         } message: {
-            Text("确定要从本地网络列表中移除「\(name)」吗？")
+            Text(i18n.networkDeleteAlertFormat(name))
         }
     }
 
@@ -98,11 +99,11 @@ struct NetworkDetailView: View {
     private var networkFormCard: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("网络名称")
+                Text(i18n.networkNameHint)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 Spacer()
-                TextField("例如：Scroll", text: $name)
+                TextField(i18n.networkNameInputHint, text: $name)
                     .textFieldStyle(.plain)
                     .font(.subheadline)
                     .multilineTextAlignment(.trailing)
@@ -114,7 +115,7 @@ struct NetworkDetailView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("RPC 节点")
+                    Text(i18n.networkRPCHint)
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     Spacer()
@@ -126,7 +127,7 @@ struct NetworkDetailView: View {
                         } else {
                             HStack(spacing: 3) {
                                 Image(systemName: "antenna.radiowaves.left.and.right")
-                                Text("探测 ID")
+                                Text(i18n.networkDetectID)
                             }
                             .font(.caption2)
                         }
@@ -145,11 +146,11 @@ struct NetworkDetailView: View {
             Divider().padding(.horizontal, 12)
 
             HStack {
-                Text("Chain ID")
+                Text(i18n.networkChainHint)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 Spacer()
-                TextField("例如：534352", text: $chainIdText)
+                TextField(i18n.networkChainInputHint, text: $chainIdText)
                     .textFieldStyle(.plain)
                     .font(.system(.subheadline, design: .monospaced))
                     .multilineTextAlignment(.trailing)
@@ -162,7 +163,7 @@ struct NetworkDetailView: View {
             Divider().padding(.horizontal, 12)
 
             HStack {
-                Text("代币符号")
+                Text(i18n.networkSymbolHint)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                 Spacer()
@@ -182,7 +183,7 @@ struct NetworkDetailView: View {
 
     private var saveButton: some View {
         Button(action: submitForm) {
-            Text(isEditing ? "保存修改" : "添加网络")
+            Text(isEditing ? i18n.networkSave : i18n.networkAdd)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
         }
@@ -206,24 +207,24 @@ struct NetworkDetailView: View {
         let cleanSymbol = symbol.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
 
         guard !cleanName.isEmpty else {
-            validationError = "请输入网络名称"
+            validationError = i18n.networkNameWarn
             return
         }
         guard let url = URL(string: cleanRPC), url.scheme == "http" || url.scheme == "https" else {
-            validationError = "请输入有效的 http/https RPC 地址"
+            validationError = i18n.networkRPCWarn
             return
         }
         guard let parsedChainId = Int(chainIdText.trimmingCharacters(in: .whitespacesAndNewlines)), parsedChainId > 0 else {
-            validationError = "Chain ID 必须是正整数"
+            validationError = i18n.networkChainIdWarn
             return
         }
         guard !cleanSymbol.isEmpty else {
-            validationError = "请输入原生代币符号"
+            validationError = i18n.networkSymbolWarn
             return
         }
 
         if !isEditing && datastore.chains.contains(where: { $0.chainId == parsedChainId }) {
-            validationError = "Chain ID \(parsedChainId) 已存在，请直接编辑现有网络"
+            validationError = i18n.networkChainExistFormat(Int(parsedChainId))
             return
         }
 
@@ -248,7 +249,7 @@ struct NetworkDetailView: View {
         validationError = nil
         let cleanRPC = rpcURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: cleanRPC), url.scheme == "http" || url.scheme == "https" else {
-            validationError = "请先输入有效的 http/https RPC 地址"
+            validationError = i18n.networkRPCWarn
             return
         }
 
@@ -281,18 +282,18 @@ struct NetworkDetailView: View {
                             if !isEditing {
                                 chainIdText = String(decimalID)
                             } else if String(decimalID) != chainIdText {
-                                validationError = "警告：节点返回的 Chain ID ((decimalID)) 与当前网络 ((chainIdText)) 不一致"
+                                validationError = i18n.networkChainMismatchFormat(String(decimalID), chainIdText)
                             }
                         }
                         return
                     }
                     }
                     await MainActor.run {
-                        validationError = "无法从该节点解析 Chain ID"
+                        validationError = i18n.networkUnresolvedWarn
                     }
             } catch {
                     await MainActor.run {
-                        validationError = "节点连接失败：(error.localizedDescription)"
+                        validationError = i18n.networkConnectFailFormat(error.localizedDescription)
                     }
             }
         }

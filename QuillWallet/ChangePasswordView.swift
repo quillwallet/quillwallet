@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ChangePasswordView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var keystore = KeystoreManager.shared
     @Binding var isPresented: Bool
 
@@ -18,16 +19,16 @@ struct ChangePasswordView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
                 .disabled(isProcessing)
 
                 Spacer()
-                Text("修改锁屏密码").font(.headline)
+                Text(i18n.changePasswordTitle).font(.headline)
                 Spacer()
-                Text("返回").opacity(0)
+                Text(i18n.appNavBack).opacity(0)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -39,12 +40,12 @@ struct ChangePasswordView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("验证当前密码")
+                        Text(i18n.changePasswordOldHint)
                             .font(.caption)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
 
-                        SecureField("输入当前旧密码", text: $oldPassword)
+                        SecureField(i18n.changePasswordOldInputHint, text: $oldPassword)
                             .textFieldStyle(.roundedBorder)
                             .disabled(isProcessing || isSuccess)
                     }
@@ -55,16 +56,16 @@ struct ChangePasswordView: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("设置新锁屏密码")
+                        Text(i18n.changePasswordNewHint)
                             .font(.caption)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
 
-                        SecureField("输入新密码 (至少 6 位)", text: $newPassword)
+                        SecureField(i18n.changePasswordNewInputHint, text: $newPassword)
                             .textFieldStyle(.roundedBorder)
                             .disabled(isProcessing || isSuccess)
 
-                        SecureField("再次确认新密码", text: $confirmPassword)
+                        SecureField(i18n.changePasswordNewConfirmInputHint, text: $confirmPassword)
                             .textFieldStyle(.roundedBorder)
                             .disabled(isProcessing || isSuccess)
                     }
@@ -83,7 +84,7 @@ struct ChangePasswordView: View {
                     if isSuccess {
                         HStack(spacing: 6) {
                             Image(systemName: "checkmark.circle.fill")
-                            Text("锁屏密码修改成功！正在返回...")
+                            Text(i18n.changePasswordSuccess)
                         }
                         .font(.caption)
                         .fontWeight(.semibold)
@@ -104,11 +105,11 @@ struct ChangePasswordView: View {
                 if isProcessing {
                     HStack(spacing: 6) {
                         ProgressView().controlSize(.small)
-                        Text("正在重新封装信封...")
+                        Text(i18n.changePasswordBusying)
                     }
                     .frame(maxWidth: .infinity)
                 } else {
-                    Label("确认修改密码", systemImage: "key.viewfinder")
+                    Label(i18n.changePasswordConfirm, systemImage: "key.viewfinder")
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -125,15 +126,15 @@ struct ChangePasswordView: View {
         errorMessage = nil
 
         guard newPassword.count >= 6 else {
-            errorMessage = "新密码长度请至少设置 6 位"
+            errorMessage = i18n.changePasswordWeakWarn
             return
         }
         guard newPassword == confirmPassword else {
-            errorMessage = "两次输入的新密码不一致"
+            errorMessage = i18n.changePasswordMismatchWarn
             return
         }
         guard newPassword != oldPassword else {
-            errorMessage = "新密码不能与当前旧密码相同"
+            errorMessage = i18n.changePasswordNoChangeWarn
             return
         }
 

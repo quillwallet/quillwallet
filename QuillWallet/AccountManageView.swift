@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AccountManageView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var keystore = KeystoreManager.shared
     @Binding var isPresented: Bool
@@ -16,13 +17,13 @@ struct AccountManageView: View {
                     Button(action: closePage) {
                         HStack(spacing: 4) {
                             Image(systemName: "chevron.left")
-                            Text("返回")
+                            Text(i18n.appNavBack)
                         }
                     }
                     .buttonStyle(.borderless)
 
                     Spacer()
-                    Text("多账户管理").font(.headline)
+                    Text(i18n.accountTitle).font(.headline)
                     Spacer()
 
                     // 右上角“+”号进入独立私钥导入页面
@@ -36,7 +37,7 @@ struct AccountManageView: View {
                             .foregroundColor(.accentColor)
                     }
                     .buttonStyle(.borderless)
-                    .help("导入新私钥")
+                    .help(i18n.accountImport)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -51,10 +52,10 @@ struct AccountManageView: View {
                         Image(systemName: "person.crop.circle.badge.plus")
                             .font(.system(size: 36))
                             .foregroundColor(.secondary.opacity(0.6))
-                        Text("暂无已导入的账户")
+                        Text(i18n.accountEmptyHint)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
-                        Button("导入首个以太坊账户") {
+                        Button(i18n.accountImportFist) {
                             withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
                                 showImportPage = true
                             }
@@ -151,7 +152,7 @@ private struct AccountCardRow: View {
                         .font(.subheadline)
                         .fontWeight(.semibold)
                     if isActive {
-                        Text("使用中")
+                        Text(I18n.shared.accountSelected)
                             .font(.system(size: 9, weight: .bold))
                             .foregroundColor(.green)
                             .padding(.horizontal, 5)
@@ -181,7 +182,7 @@ private struct AccountCardRow: View {
                         .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
-                .help("账户详情（重命名 / 导出私钥 / 移除）")
+                .help(I18n.shared.accountItemAction)
             }
         }
         .padding(12)

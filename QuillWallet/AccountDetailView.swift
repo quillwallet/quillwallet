@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AccountDetailView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var keystore = KeystoreManager.shared
     let account: PublicAccountInfo
     @Binding var isPresented: Bool
@@ -35,15 +36,15 @@ struct AccountDetailView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
                 
                 Spacer()
-                Text("账户详情").font(.headline)
+                Text(i18n.accountDetailTitle).font(.headline)
                 Spacer()
-                Text("返回").hidden()
+                Text(i18n.appNavBack).hidden()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -65,14 +66,14 @@ struct AccountDetailView: View {
         .onDisappear {
             clearSensitiveMemory()
         }
-        .alert("移除此账户？", isPresented: $showDeleteConfirm) {
-            Button("取消", role: .cancel) {}
-            Button("确认移除", role: .destructive) {
+        .alert(i18n.accountDeleteAlertTitle, isPresented: $showDeleteConfirm) {
+            Button(i18n.appCancel, role: .cancel) {}
+            Button(i18n.accountDeleteComfirm, role: .destructive) {
                 try? keystore.deleteAccount(id: liveAccount.id)
                 closePage()
             }
         } message: {
-            Text("请确保已备份「\(liveAccount.name)」的私钥，移除后无法从本地恢复。")
+            Text(i18n.accountDeleteAlertFormat(liveAccount.name))
         }
     }
     
@@ -83,16 +84,16 @@ struct AccountDetailView: View {
             if isEditingName {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
-                        TextField("输入新名称", text: $nameInput)
+                        TextField(i18n.accountNameInputHint, text: $nameInput)
                             .textFieldStyle(.roundedBorder)
                             .font(.subheadline)
                         
-                        Button("保存") { saveUpdatedName() }
+                        Button(i18n.appSave) { saveUpdatedName() }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)
                             .disabled(nameInput.trimmingCharacters(in: .whitespaces).isEmpty)
                         
-                        Button("取消") {
+                        Button(i18n.appCancel) {
                             isEditingName = false
                             nameErrorMsg = nil
                         }
@@ -116,7 +117,7 @@ struct AccountDetailView: View {
                     }
                 }) {
                     HStack {
-                        Text("账户名称")
+                        Text(i18n.accountNameHint)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                         Spacer()
@@ -142,7 +143,7 @@ struct AccountDetailView: View {
             // 第二行：以太坊地址（点击整行一键复制完整 42 位地址）
             Button(action: copyFullAddress) {
                 HStack {
-                    Text("钱包地址")
+                    Text(i18n.accountAddressHint)
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     Spacer()
@@ -160,7 +161,7 @@ struct AccountDetailView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("点击复制完整地址")
+            .help(i18n.appCopyAddress)
         }
         .background(Color(nsColor: .controlBackgroundColor))
         .cornerRadius(8)
@@ -186,7 +187,7 @@ struct AccountDetailView: View {
                     Image(systemName: "key.fill")
                         .font(.subheadline)
                         .foregroundColor(.primary)
-                    Text("导出私钥")
+                    Text(i18n.accountExportKey)
                         .font(.subheadline)
                         .foregroundColor(.primary)
                     Spacer()
@@ -209,7 +210,7 @@ struct AccountDetailView: View {
                         // 1. 简短红字安全警示
                         HStack(spacing: 4) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                            Text("切勿向任何人泄露或截图保存此私钥")
+                            Text(i18n.accountExportWarn)
                         }
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.red)
@@ -228,7 +229,7 @@ struct AccountDetailView: View {
                         Button(action: { copyPrivateKey(privKey) }) {
                             HStack(spacing: 4) {
                                 Image(systemName: isKeyCopied ? "checkmark" : "doc.on.doc")
-                                Text(isKeyCopied ? "已复制到剪贴板" : "复制私钥")
+                                Text(isKeyCopied ? i18n.accountCopied : i18n.accountCopyAddress)
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -238,7 +239,7 @@ struct AccountDetailView: View {
 
                     } else {
                         // 密码验证输入框
-                        SecureField("输入锁屏密码以查看私钥", text: $verifyPasswordInput)
+                        SecureField(i18n.accountRevealHint, text: $verifyPasswordInput)
                             .textFieldStyle(.roundedBorder)
                             .onSubmit { verifyAndRevealPrivateKey() }
 
@@ -253,7 +254,7 @@ struct AccountDetailView: View {
                                 ProgressView().controlSize(.small)
                                     .frame(maxWidth: .infinity)
                             } else {
-                                Text("验证并显示")
+                                Text(i18n.accountRevealConfirm)
                                     .frame(maxWidth: .infinity)
                             }
                         }
@@ -275,7 +276,7 @@ struct AccountDetailView: View {
         Button(action: {
             showDeleteConfirm = true
         }) {
-            Text("移除账户")
+            Text(i18n.accountDeleteComfirm)
                 .foregroundColor(.red)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
@@ -332,7 +333,7 @@ struct AccountDetailView: View {
             } catch {
                 await MainActor.run {
                     self.isVerifyingPassword = false
-                    self.keyErrorMsg = "锁屏密码错误"
+                    self.keyErrorMsg = i18n.accountRevealWarn
                 }
             }
         }

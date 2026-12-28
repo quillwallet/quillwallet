@@ -2,6 +2,7 @@ import SwiftUI
 import LocalAuthentication
 
 struct UnlockWalletView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var keystore = KeystoreManager.shared
     
@@ -30,13 +31,13 @@ struct UnlockWalletView: View {
                             .foregroundColor(.accentColor)
                     )
                 
-                Text(isCreatingNewVault ? "创建钱包信封" : "Quill Wallet")
+                Text(isCreatingNewVault ? i18n.lockCreateWallet : i18n.appName)
                     .font(.title3)
                     .fontWeight(.bold)
                 
                 Text(isCreatingNewVault
-                     ? "设置高强度锁屏密码以生成 256 位主密钥"
-                     : "输入锁屏密码以解封本地加密金库")
+                     ? i18n.lockCreateHint
+                     : i18n.lockOpenHint)
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -45,7 +46,7 @@ struct UnlockWalletView: View {
             
             // 2. 密码输入表单区
             VStack(spacing: 10) {
-                SecureField(isCreatingNewVault ? "设置新密码 (至少 6 位)" : "输入锁屏密码", text: $password)
+                SecureField(isCreatingNewVault ? i18n.lockInputPassword : i18n.lockNewPassword, text: $password)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 230)
                     .disabled(isProcessing)
@@ -54,7 +55,7 @@ struct UnlockWalletView: View {
                     }
                 
                 if isCreatingNewVault {
-                    SecureField("再次确认密码", text: $confirmPassword)
+                    SecureField(i18n.lockConfirmPassword, text: $confirmPassword)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 230)
                         .disabled(isProcessing)
@@ -76,11 +77,11 @@ struct UnlockWalletView: View {
                     if isProcessing {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
-                            Text(isCreatingNewVault ? "正在派生主密钥..." : "正在解封金库...")
+                            Text(isCreatingNewVault ? i18n.lockCreating : i18n.lockUnlocking)
                         }
                         .frame(width: 230)
                     } else {
-                        Text(isCreatingNewVault ? "生成加密信封" : "解锁钱包")
+                        Text(isCreatingNewVault ? i18n.lockCreateConfirm : i18n.lockUnlockConfirm)
                             .fontWeight(.semibold)
                             .frame(width: 230)
                     }
@@ -92,7 +93,7 @@ struct UnlockWalletView: View {
                 // 仅在已初始化且系统已保存指纹密码时，显示 Touch ID 快捷入口
                 if !isCreatingNewVault && hasSavedBiometricPassword {
                     Button(action: unlockWithTouchID) {
-                        Label("使用 Touch ID 解锁", systemImage: "touchid")
+                        Label(i18n.lockUseTouchId, systemImage: "touchid")
                             .font(.caption)
                     }
                     .buttonStyle(.borderless)
@@ -112,11 +113,11 @@ struct UnlockWalletView: View {
 
         if isCreatingNewVault {
             guard password.count >= 6 else {
-                errorMessage = "为了资产安全，锁屏密码请至少设置 6 位"
+                errorMessage = i18n.lockWeakPasswordWarn
                 return
             }
             guard password == confirmPassword else {
-                errorMessage = "两次输入的密码不一致"
+                errorMessage = i18n.lockPasswordMatchWarn
                 return
             }
         }
@@ -180,7 +181,7 @@ struct UnlockWalletView: View {
         let context = LAContext()
         var authError: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &authError) else {
-            errorMessage = "当前设备不支持或未开启 Touch ID"
+            errorMessage = i18n.lockTouchIdDisabled
             return
         }
 

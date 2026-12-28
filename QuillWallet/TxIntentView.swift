@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 单个交易意图的完整展示卡片（按意图类型拆分独立卡片，最外层单次 switch 分发）
 struct TxIntentView: View {
+    @ObservedObject private var i18n = I18n.shared
     let intent: TxIntent?
     var simulationResult: TxSimulationResult = TxSimulationResult()
     var onEditAllowance: (() -> Void)? = nil
@@ -64,7 +65,7 @@ struct TxIntentView: View {
                     Image(systemName: "diamond.fill")
                         .font(.caption2)
                         .foregroundColor(.indigo)
-                    Text("发送原生资产")
+                    Text(i18n.intentSendNative)
                         .font(.caption2)
                         .fontWeight(.semibold)
                         .foregroundColor(.secondary)
@@ -78,7 +79,7 @@ struct TxIntentView: View {
             Divider()
             
             VStack(spacing: 8) {
-                recipientRow(title: "接收方", address: toAddr, contactName: contactName)
+                recipientRow(title: i18n.intentReceipt, address: toAddr, contactName: contactName)
             }
         }
     }
@@ -89,7 +90,7 @@ struct TxIntentView: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("正在解析交易详情...")
+                Text(i18n.intentParsing)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -114,7 +115,7 @@ struct TxIntentView: View {
                     Image(systemName: type == .stable ? "dollarsign.circle.fill" : "hexagon.fill")
                         .font(.caption2)
                         .foregroundColor(type == .stable ? .green : .accentColor)
-                    Text(isKnown ? "ERC-20 代币转账 (\(name))" : "⚠️ 未知代币合约转账")
+                    Text(isKnown ? i18n.intentSendERC20Format(name) : i18n.intentUnkownERC20)
                         .font(.caption2)
                         .fontWeight(.semibold)
                         .foregroundColor(isKnown ? .secondary : .orange)
@@ -128,8 +129,8 @@ struct TxIntentView: View {
             Divider()
             
             VStack(spacing: 8) {
-                recipientRow(title: "真实收款人", address: toAddr, contactName: contactName)
-                contractInfoRow(title: "代币合约 (\(symbol))", address: contractAddr)
+                recipientRow(title: i18n.intentRealReceipt, address: toAddr, contactName: contactName)
+                contractInfoRow(title: i18n.intentTokenContractFormat(symbol), address: contractAddr)
             }
         }
     }
@@ -152,12 +153,12 @@ struct TxIntentView: View {
                     Image(systemName: isRevoke ? "checkmark.shield.fill" : (isUnlimited ? "exclamationmark.shield.fill" : "key.fill"))
                         .font(.caption2)
                         .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : .orange))
-                    Text(isRevoke ? "撤销代币授权 (\(name))" : (isUnlimited ? "⚠️ 高危：无限额度授权 (\(name))" : "ERC-20 额度授权 (\(name))"))
+                    Text(formatTitle(isRevoke: isRevoke, isUnlimited: isUnlimited, name: name))
                         .font(.caption2)
                         .fontWeight(.semibold)
                         .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : .orange))
                 }
-                Text(isRevoke ? "撤销 \(symbol) 授权" : (isUnlimited ? "无限量 \(symbol)" : "\(allowance) \(symbol)"))
+                Text(isRevoke ? i18n.intentRevokeFormat(symbol) : (isUnlimited ? i18n.intentUnlimitFormat(symbol) : i18n.intentAllowanceFormat(allowance, symbol)))
                     .font(.system(size: 22, weight: .bold, design: .rounded))
                     .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : (isKnown ? .primary : .orange)))
                 
@@ -165,7 +166,7 @@ struct TxIntentView: View {
                     Button(action: onEdit) {
                         HStack(spacing: 3) {
                             Image(systemName: "pencil")
-                            Text("修改授权额度")
+                            Text(i18n.intentEditAllowanceConfirm)
                         }
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.accentColor)
@@ -183,10 +184,20 @@ struct TxIntentView: View {
             Divider()
             
             VStack(spacing: 8) {
-                recipientRow(title: "被授权方 (Spender)", address: spenderAddr, contactName: spenderContact)
-                contractInfoRow(title: "授权代币 (\(symbol))", address: contractAddr)
+                recipientRow(title: i18n.intentSpender, address: spenderAddr, contactName: spenderContact)
+                contractInfoRow(title: i18n.intentApproveERC20Format(symbol), address: contractAddr)
             }
         }
+    }
+    
+    private func formatTitle(isRevoke: Bool, isUnlimited: Bool, name: String) -> String {
+        if isRevoke {
+            return i18n.intentRevokeHintFormat(name)
+        }
+        if isUnlimited {
+            return i18n.intentUnlimitHintFormat(name)
+        }
+        return i18n.intentAllowanceHintFormat(name)
     }
     
     // 4. NFT 全系列授权卡片
@@ -202,12 +213,12 @@ struct TxIntentView: View {
                     Image(systemName: isApproved ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
                         .font(.caption2)
                         .foregroundColor(isApproved ? .red : .green)
-                    Text(isApproved ? "🚨 高危：NFT 全系列授权" : "撤销 NFT 系列授权")
+                    Text(isApproved ? i18n.intentNFTUnlimitHint : i18n.intentNFTRevokeHint)
                         .font(.caption2)
                         .fontWeight(.semibold)
                         .foregroundColor(isApproved ? .red : .green)
                 }
-                Text(isApproved ? "授权操作全部 NFT" : "已关闭全系列权限")
+                Text(isApproved ? i18n.intentNFTUnlimit : i18n.intentNFTRevoke)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(isApproved ? .red : .green)
             }
@@ -216,8 +227,8 @@ struct TxIntentView: View {
             Divider()
             
             VStack(spacing: 8) {
-                recipientRow(title: "被授权操作员", address: operatorAddr, contactName: operatorContact)
-                contractInfoRow(title: "NFT 合约地址", address: nftContract)
+                recipientRow(title: i18n.intentSpender, address: operatorAddr, contactName: operatorContact)
+                contractInfoRow(title: i18n.intentNFTContract, address: nftContract)
             }
         }
     }
@@ -237,12 +248,12 @@ struct TxIntentView: View {
                         Image(systemName: "xmark.octagon.fill")
                             .font(.caption2)
                             .foregroundColor(.red)
-                        Text("仿真失败：交易预计将会回滚")
+                        Text(i18n.intentSimulationFail)
                             .font(.caption2)
                             .fontWeight(.semibold)
                             .foregroundColor(.red)
                     }
-                    Text(simulationResult.revertReason ?? "合约执行回滚")
+                    Text(simulationResult.revertReason ?? "Execute Revert")
                         .font(.caption)
                         .fontWeight(.medium)
                         .foregroundColor(.red)
@@ -253,7 +264,7 @@ struct TxIntentView: View {
                         Image(systemName: "sparkles")
                             .font(.caption2)
                             .foregroundColor(.indigo)
-                        Text("预计资产变化 (\(selector))")
+                        Text(i18n.intentAssetChangesFormat(selector))
                             .font(.caption2)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
@@ -267,7 +278,7 @@ struct TxIntentView: View {
                                     .foregroundColor(item.isPositive ? .green : .primary)
 
                                 if item.isUnverified {
-                                    Text("未验证")
+                                    Text(i18n.intentTokenUnverified)
                                         .font(.system(size: 9, weight: .medium))
                                         .foregroundColor(.secondary)
                                         .padding(.horizontal, 5)
@@ -283,12 +294,12 @@ struct TxIntentView: View {
                         Image(systemName: "cpu.fill")
                             .font(.caption2)
                             .foregroundColor(.indigo)
-                        Text("智能合约交互 (\(selector))")
+                        Text(i18n.intentCallContractFormat(selector))
                             .font(.caption2)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
                     }
-                    Text(ethValue == "0" ? "无 \(symbol) 转出" : "- \(ethValue) \(symbol)")
+                    Text(ethValue == "0" ? i18n.intentNoTransferFormat(symbol) : i18n.intentETHTransferFormat(ethValue, symbol))
                         .font(.system(size: 20, weight: .bold, design: .rounded))
                         .foregroundColor(.primary)
                 }
@@ -298,7 +309,7 @@ struct TxIntentView: View {
             Divider()
 
             VStack(spacing: 8) {
-                recipientRow(title: "交互合约", address: contractAddr, contactName: contactName)
+                recipientRow(title: i18n.intentCallContract, address: contractAddr, contactName: contactName)
                 simulationStatusRow
             }
         }
@@ -331,7 +342,7 @@ struct TxIntentView: View {
                 ProgressView()
                     .controlSize(.small)
                     .scaleEffect(0.75)
-                Text("正在仿真预演链上资产变化...")
+                Text(i18n.intentSimulateLoading)
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 Spacer()
@@ -342,7 +353,7 @@ struct TxIntentView: View {
                 Image(systemName: "checkmark.circle")
                     .font(.caption2)
                     .foregroundColor(.secondary)
-                Text("仿真预演：无即时资产余额变动")
+                Text(i18n.intentSimulateNoChanges)
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 Spacer()
@@ -353,7 +364,7 @@ struct TxIntentView: View {
                 Image(systemName: "checkmark.seal")
                     .font(.caption2)
                     .foregroundColor(.secondary)
-                Text("已通过交易预检（当前节点不支持资产变动仿真）")
+                Text(i18n.intentSimualteEstimated)
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 Spacer()

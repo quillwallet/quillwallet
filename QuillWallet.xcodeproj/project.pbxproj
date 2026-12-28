@@ -42,6 +42,7 @@
 		75BC778C30DD24F0009FDA55 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC776C30DD24F0009FDA55 /* SettingsView.swift */; };
 		75BC778E30DD3C15009FDA55 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 75BC778D30DD3C15009FDA55 /* README.md */; };
 		75BC779130DF910F009FDA55 /* libethsigner.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 75BC778F30DF910F009FDA55 /* libethsigner.a */; };
+		75BC779330E0D311009FDA55 /* I18n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC779230E0D311009FDA55 /* I18n.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -83,6 +84,7 @@
 		75BC778D30DD3C15009FDA55 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = SOURCE_ROOT; };
 		75BC778F30DF910F009FDA55 /* libethsigner.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libethsigner.a; sourceTree = "<group>"; };
 		75BC779030DF910F009FDA55 /* libethsigner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = libethsigner.h; sourceTree = "<group>"; };
+		75BC779230E0D311009FDA55 /* I18n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = I18n.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -146,6 +148,7 @@
 				75BC776530DD24F0009FDA55 /* ImportAccountView.swift */,
 				75BC775D30DD24F0009FDA55 /* AccountDetailView.swift */,
 				75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */,
+				75BC779230E0D311009FDA55 /* I18n.swift */,
 				75BC775B30DD24F0009FDA55 /* Keystore.swift */,
 				75BC775830DD24F0009FDA55 /* EthSignerBridge.swift */,
 				75BC778F30DF910F009FDA55 /* libethsigner.a */,
@@ -241,6 +244,7 @@
 				75BC778030DD24F0009FDA55 /* TxIntentInterpreter.swift in Sources */,
 				75BC777730DD24F0009FDA55 /* NetworkDetailView.swift in Sources */,
 				75BC778130DD24F0009FDA55 /* SendTransferView.swift in Sources */,
+				75BC779330E0D311009FDA55 /* I18n.swift in Sources */,
 				75BC777530DD24F0009FDA55 /* NetworkManageStore.swift in Sources */,
 				75BC777A30DD24F0009FDA55 /* AccountManageView.swift in Sources */,
 				75BC777830DD24F0009FDA55 /* EthSignerBridge.swift in Sources */,

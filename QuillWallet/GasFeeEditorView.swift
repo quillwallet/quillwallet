@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct GasFeeEditorView: View {
+    @ObservedObject private var i18n = I18n.shared
     @Binding var isPresented: Bool
     let gasProvider: GasFeeProvider
     let initialOption: GasFeeOption
@@ -33,7 +34,7 @@ struct GasFeeEditorView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Label("网络费用 (EIP-1559)", systemImage: "flame.fill")
+                    Label(i18n.gasEIP1559, systemImage: "flame.fill")
                         .font(.subheadline)
                         .fontWeight(.bold)
                         .foregroundColor(.orange)
@@ -51,42 +52,44 @@ struct GasFeeEditorView: View {
                 if selectedOption == .custom {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("最大费用 (Max Fee)").font(.caption).fontWeight(.medium)
+                            Text(i18n.gasMaxFeeHint).font(.caption).fontWeight(.medium)
                             Spacer()
                             Text("Gwei").font(.caption2).foregroundColor(.secondary)
                         }
-                        TextField("例如: 15.0", text: $draftMaxFee)
+                        TextField(i18n.gasMaxFeeInputHint, text: $draftMaxFee)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(.caption, design: .monospaced))
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("最大优先级费用 (Tip)").font(.caption).fontWeight(.medium)
+                            Text(i18n.gasTipHint).font(.caption).fontWeight(.medium)
                             Spacer()
                             Text("Gwei").font(.caption2).foregroundColor(.secondary)
                         }
-                        TextField("例如: 0.15", text: $draftPriorityFee)
+                        TextField(i18n.gasTipInputHint, text: $draftPriorityFee)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(.caption, design: .monospaced))
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("总 Gas 上限 (Gas Limit)").font(.caption).fontWeight(.medium)
+                            Text(i18n.gasLimitHint).font(.caption).fontWeight(.medium)
                             Spacer()
-                            Text("最低 21000").font(.caption2).foregroundColor(.secondary)
+                            Text(i18n.gasLimitMin).font(.caption2).foregroundColor(.secondary)
                         }
-                        TextField("例如: 21000", text: $draftGasLimit)
+                        TextField(i18n.gasLimitInputHint, text: $draftGasLimit)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(.caption, design: .monospaced))
                     }
                 } else {
                     VStack(spacing: 8) {
                         HStack {
-                            Text("打包优先级").font(.caption).foregroundColor(.secondary)
+                            Text(i18n.gasIncludePriority).font(.caption).foregroundColor(.secondary)
                             Spacer()
-                            Text(selectedOption == .fast ? "优先打包 (\(activeTier.tier)% 分位)" : "常规打包 (\(activeTier.tier)% 分位)")
+                            Text(selectedOption == .fast ? 
+                                 i18n.gasFastIncludeFormat(activeTier.tier) :
+                                 i18n.gasNormalIncludeFormat(activeTier.tier))
                                 .font(.caption)
                                 .fontWeight(.medium)
                         }
@@ -94,21 +97,21 @@ struct GasFeeEditorView: View {
                         Divider()
 
                         HStack {
-                            Text("最大费用 (Max Fee)").font(.caption).foregroundColor(.secondary)
+                            Text(i18n.gasMaxFeeHint).font(.caption).foregroundColor(.secondary)
                             Spacer()
                             Text(String(format: "%.4f Gwei", activeTier.maxFeeGwei ))
                                 .font(.system(.caption, design: .monospaced))
                         }
 
                         HStack {
-                            Text("优先级费用 (Tip)").font(.caption).foregroundColor(.secondary)
+                            Text(i18n.gasTipHint).font(.caption).foregroundColor(.secondary)
                             Spacer()
                             Text(String(format: "%.4f Gwei", activeTier.priorityFeeGwei))
                                 .font(.system(.caption, design: .monospaced))
                         }
 
                         HStack {
-                            Text("Gas 上限").font(.caption).foregroundColor(.secondary)
+                            Text(i18n.gasLimitHint).font(.caption).foregroundColor(.secondary)
                             Spacer()
                             Text(draftGasLimit)
                                 .font(.system(.caption, design: .monospaced))
@@ -120,7 +123,7 @@ struct GasFeeEditorView: View {
                 }
 
                 HStack {
-                    Text("最高网络费封顶").font(.caption2).foregroundColor(.secondary)
+                    Text(i18n.gasMAxFeeCap).font(.caption2).foregroundColor(.secondary)
                     Spacer()
                     Text(previewMaxETH).font(.system(.caption, design: .monospaced)).fontWeight(.bold)
                 }
@@ -133,11 +136,11 @@ struct GasFeeEditorView: View {
                 }
 
                 HStack(spacing: 10) {
-                    Button("取消", action: close)
+                    Button(i18n.appCancel, action: close)
                         .buttonStyle(.bordered)
                         .frame(maxWidth: .infinity)
 
-                    Button("保存应用", action: handleSave)
+                    Button(i18n.gasSaveApply, action: handleSave)
                         .buttonStyle(.borderedProminent)
                         .tint(.orange)
                         .frame(maxWidth: .infinity)
@@ -176,19 +179,19 @@ struct GasFeeEditorView: View {
         let prioF = activeTier.priorityFeeGwei
 
         guard maxF > 0 else {
-            errorMsg = "请输入有效的最大费用"
+            errorMsg = i18n.gasMaxFeeWarn
             return
         }
         guard prioF >= 0 else {
-            errorMsg = "请输入有效的优先级费用"
+            errorMsg = i18n.gasTipWarn
             return
         }
         guard maxF >= prioF else {
-            errorMsg = "最大费用不能低于优先级费用"
+            errorMsg = i18n.gasTipExceedWarn
             return
         }
         guard let limit = UInt64(draftGasLimit), limit >= 21000 else {
-            errorMsg = "Gas 上限不能低于 21000"
+            errorMsg = i18n.gasLimitWarn
             return
         }
 
@@ -208,15 +211,15 @@ struct GasFeeEditorView: View {
         let cleanPrio = draftPriorityFee.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard let parsedMax = Double(cleanMax), parsedMax > 0 else {
-            errorMsg = "请输入有效的最大费用"
+            errorMsg = i18n.gasMaxFeeWarn
             return nil
         }
         guard let parsedPrio = Double(cleanPrio), parsedPrio >= 0 else {
-            errorMsg = "请输入有效的优先级费用"
+            errorMsg = i18n.gasTipWarn
             return nil
         }
         guard parsedMax >= parsedPrio else {
-            errorMsg = "最大费用不能低于优先级费用"
+            errorMsg = i18n.gasTipExceedWarn
             return nil
         }
         return GasFeeRate(maxFeeGwei: parsedMax, priorityFeeGwei: parsedPrio)

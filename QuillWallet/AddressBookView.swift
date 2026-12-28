@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AddressBookView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var book = DatastoreManager.shared
     @Binding var selectedAddress: String
     @Binding var isPresented: Bool
@@ -20,14 +21,14 @@ struct AddressBookView: View {
                     Button(action: closePage) {
                         HStack(spacing: 4) {
                             Image(systemName: "chevron.left")
-                            Text("返回")
+                            Text(i18n.appNavBack)
                         }
                     }
                     .buttonStyle(.borderless)
 
                     Spacer()
 
-                    Text("常用地址簿").font(.headline)
+                    Text(i18n.contactTitle).font(.headline)
 
                     Spacer()
 
@@ -43,7 +44,7 @@ struct AddressBookView: View {
                             .foregroundColor(.accentColor)
                     }
                     .buttonStyle(.borderless)
-                    .help("添加新联系人")
+                    .help(i18n.contactAdd)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -58,10 +59,10 @@ struct AddressBookView: View {
                         Image(systemName: "person.text.rectangle")
                             .font(.system(size: 36))
                             .foregroundColor(.secondary.opacity(0.6))
-                        Text("暂无常用地址")
+                        Text(i18n.contactEmptyHint)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
-                        Button("添加第一个联系人") {
+                        Button(i18n.contactAddFistHint) {
                             editingContact = nil
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 showEditorModal = true
@@ -157,7 +158,7 @@ private struct ContactCardRow: View {
                         .font(.subheadline)
                         .fontWeight(.semibold)
                     if isSelected {
-                        Text("当前选中")
+                        Text(I18n.shared.contactSelected)
                             .font(.system(size: 9, weight: .bold))
                             .foregroundColor(.accentColor)
                             .padding(.horizontal, 5)
@@ -194,7 +195,7 @@ private struct ContactCardRow: View {
                         .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
-                .help("复制地址")
+                .help(I18n.shared.appCopyAddress)
 
                 Button(action: onEdit) {
                     Image(systemName: "pencil")
@@ -205,7 +206,7 @@ private struct ContactCardRow: View {
                         .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
-                .help("编辑联系人")
+                .help(I18n.shared.contactEdit)
             }
         }
         .padding(10)
@@ -224,6 +225,7 @@ private struct ContactEditorOverlayView: View {
     let onDismiss: () -> Void
     var onDelete: ((ContactItem) -> Void)? = nil
 
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var book = DatastoreManager.shared
     @State private var nameInput: String = ""
     @State private var addressInput: String = ""
@@ -239,7 +241,7 @@ private struct ContactEditorOverlayView: View {
             // 2. 居中弹窗卡片
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text(editingContact == nil ? "新建联系人" : "编辑联系人")
+                    Text(editingContact == nil ? i18n.contactAdd : i18n.contactEdit)
                         .font(.headline)
 
                     Spacer()
@@ -258,20 +260,20 @@ private struct ContactEditorOverlayView: View {
                                 .clipShape(Circle())
                         }
                         .buttonStyle(.plain)
-                        .help("删除该联系人")
+                        .help(i18n.contactDelete)
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("备注名称")
+                    Text(i18n.contactNameHint)
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    TextField("如: 交易所充值、测试小号", text: $nameInput)
+                    TextField(i18n.contactNameInputHint, text: $nameInput)
                         .textFieldStyle(.roundedBorder)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("以太坊地址")
+                    Text(i18n.contactAddressHint)
                         .font(.caption)
                         .foregroundColor(.secondary)
                     TextField("0x...", text: $addressInput)
@@ -286,10 +288,10 @@ private struct ContactEditorOverlayView: View {
                 }
 
                 HStack(spacing: 10) {
-                    Button("取消", action: onDismiss)
+                    Button(i18n.appCancel, action: onDismiss)
                         .frame(maxWidth: .infinity)
 
-                    Button("保存", action: handleSave)
+                    Button(i18n.appSave, action: handleSave)
                         .buttonStyle(.borderedProminent)
                         .frame(maxWidth: .infinity)
                         .disabled(nameInput.trimmingCharacters(in: .whitespaces).isEmpty || addressInput.trimmingCharacters(in: .whitespaces).isEmpty)

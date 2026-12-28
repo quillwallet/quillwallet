@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SendTransferView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var addressBook = DatastoreManager.shared
     @Binding var isPresented: Bool
@@ -63,15 +64,15 @@ struct SendTransferView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
                 
                 Spacer()
-                Text("发送 ETH").font(.headline)
+                Text(i18n.sendTitle).font(.headline)
                 Spacer()
-                Text("返回").opacity(0)
+                Text(i18n.appNavBack).opacity(0)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -83,7 +84,7 @@ struct SendTransferView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     // 发送方卡片
                     HStack {
-                        Text("发送账户").font(.caption).foregroundColor(.secondary)
+                        Text(i18n.sendFrom).font(.caption).foregroundColor(.secondary)
                         Spacer()
                         Text(server.shortAddress).font(.system(.caption, design: .monospaced)).fontWeight(.medium)
                     }
@@ -112,7 +113,7 @@ struct SendTransferView: View {
             // 底部发送按钮
             Button(action: buildDraftTransactionAndNext) {
                 HStack {
-                    Text("下一步")
+                    Text(i18n.sendNext)
                     Image(systemName: "arrow.right")
                 }
                 .frame(maxWidth: .infinity)
@@ -127,12 +128,12 @@ struct SendTransferView: View {
     private var recipientSearchSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("接收地址(0x...)").font(.caption).fontWeight(.medium)
+                Text(i18n.sendToAddressHint).font(.caption).fontWeight(.medium)
             }
 
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").font(.caption).foregroundColor(.secondary)
-                TextField("输入备注名或 0x 前缀搜索...", text: $searchQuery)
+                TextField(i18n.sendInputAddressHint, text: $searchQuery)
                     .textFieldStyle(.plain)
                     .font(.system(.caption, design: .monospaced))
                     .onChange(of: searchQuery) { handleSearchQueryChange() }
@@ -152,7 +153,8 @@ struct SendTransferView: View {
             if let locked = selectedContact {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.seal.fill").foregroundColor(.green).font(.caption)
-                    Text("已锁定: \(locked.name)").font(.caption2).fontWeight(.semibold).foregroundColor(.green)
+                    Text(i18n.sendLockedFormat(locked.name))
+                        .font(.caption2).fontWeight(.semibold).foregroundColor(.green)
                     Spacer()
                     Text("\(locked.address.prefix(8))...\(locked.address.suffix(6))").font(.system(.caption2, design: .monospaced)).foregroundColor(.secondary)
                 }
@@ -178,7 +180,7 @@ struct SendTransferView: View {
             } else if !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
                 HStack(spacing: 4) {
                     Image(systemName: "exclamationmark.circle")
-                    Text("地址簿中无匹配项，请先点击右上角添加")
+                    Text(i18n.sendNotFound)
                 }
                 .font(.caption2).foregroundColor(.orange).padding(.top, 2)
             }
@@ -187,7 +189,7 @@ struct SendTransferView: View {
     
     private var assetSelectionCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("发送资产")
+            Text(i18n.sendSendConfirm)
                 .font(.caption)
                 .fontWeight(.semibold)
                 .foregroundColor(.secondary)
@@ -287,7 +289,7 @@ struct SendTransferView: View {
                         .foregroundColor(.secondary)
                 }
             } else {
-                Text("请选择要发送的资产")
+                Text(i18n.sendAssetSelectHint)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
@@ -309,8 +311,8 @@ struct SendTransferView: View {
     private var amountInputSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("发送数量 (ETH)").font(.caption).fontWeight(.medium)
-                TextField("例如: 0.01", text: $ethAmount)
+                Text(i18n.sendAssetAmountHint).font(.caption).fontWeight(.medium)
+                TextField(i18n.sendInputAmountHint, text: $ethAmount)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(.body, design: .monospaced))
                     .onChange(of: ethAmount) { }
@@ -412,7 +414,7 @@ extension SendTransferView {
         withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
             self.draftRequest = PendingSignRequest(
                 id: 0,
-                origin: "Quill Wallet",
+                origin: i18n.appName,
                 method: "eth_sendTransaction",
                 rawParams: jsonStr,
                 connection: nil

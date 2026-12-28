@@ -4,6 +4,7 @@ import SwiftUI
 // 2. 专属高安全交易确认页面（模拟物理硬件钱包核对屏幕）
 // ============================================================================
 struct TransactionConfirmView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var datastore = DatastoreManager.shared
     let request: PendingSignRequest
@@ -56,7 +57,7 @@ struct TransactionConfirmView: View {
         if let chain =  datastore.getChain(Int(parsedTx.chainId)) {
             return chain.name
         } else {
-            return "未知网路: \(parsedTx.chainId)"
+            return i18n.txUnkownChainFormat(Int(parsedTx.chainId))
         }
     }
 
@@ -135,12 +136,12 @@ struct TransactionConfirmView: View {
             
             // evm error
             if simulationResult.state == .reverted {
-                errorMessage = simulationResult.revertReason ?? "交易预计将会回滚"
+                errorMessage = simulationResult.revertReason ?? i18n.txSimulateRevert
                 return
             }
             // network / rpc error
             if simulationResult.state == .failure {
-                errorMessage = simulationResult.errorMessage ?? "交易仿真或估气失败"
+                errorMessage = simulationResult.errorMessage ?? i18n.txSimulateFailure
                 return
             }
             
@@ -188,16 +189,16 @@ struct TransactionConfirmView: View {
                 Image(systemName: "arrow.up.right.circle.fill")
                     .foregroundColor(.primary)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("确认链上交易")
+                    Text(i18n.txPageTitle)
                         .font(.subheadline)
                         .fontWeight(.bold)
-                    Text("来源: \(cleanDomain(request.origin)) · \(server.currentChain.name)")
+                    Text(i18n.txSourceFormat(cleanDomain(request.origin), server.currentChain.name))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
                 Spacer()
                 // 允许切换查看原始 JSON
-                Button(showRawJSON ? "卡片视图" : "原始数据") {
+                Button(showRawJSON ? i18n.txCardView : i18n.txShowRawJson) {
                     withAnimation(.easeInOut(duration: 0.15)) {
                         showRawJSON.toggle()
                     }
@@ -245,7 +246,7 @@ struct TransactionConfirmView: View {
                         
                         // Show Tx real Network
                         VStack(spacing: 10) {
-                            DetailRowView(title: "发送网络", value: txChainName, isMonospaced: true)
+                            DetailRowView(title: i18n.txNetwork, value: txChainName, isMonospaced: true)
                         }
                         .padding(12)
                         .background(Color.secondary.opacity(0.05))
@@ -274,7 +275,7 @@ struct TransactionConfirmView: View {
 
             // 3. 底部明确双按钮操作栏（防误触设计）
             HStack(spacing: 12) {
-                Button("拒绝交易") {
+                Button(i18n.txRejectConfirm) {
                     handleReject()
                 }
                 .frame(maxWidth: .infinity)
@@ -286,17 +287,17 @@ struct TransactionConfirmView: View {
                         HStack(spacing: 6) {
                             ProgressView()
                                 .controlSize(.small)
-                            Text("签名广播中...")
+                            Text(i18n.txSummitting)
                         }
                         .frame(maxWidth: .infinity)
                     } else if isEstimatingGas {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
-                            Text("估算网络费中...")
+                            Text(i18n.txEstimating)
                         }
                         .frame(maxWidth: .infinity)
                     } else {
-                        Label("确认并发送", systemImage: "paperplane.fill")
+                        Label(i18n.txSummitConfirm, systemImage: "paperplane.fill")
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -445,7 +446,7 @@ struct TransactionConfirmView: View {
 
     private func signAndBroadcast() {
         guard let privKey = server.unlockedPrivateKey, !privKey.isEmpty else {
-            errorMessage = "未检测到已解锁的私钥，请先在账户管理中导入"
+            errorMessage = i18n.txKeyUnvailableWarn
             return
         }
 
@@ -526,18 +527,18 @@ struct TransactionConfirmView: View {
 
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Label("交易网络与当前网络不一致", systemImage: "exclamationmark.triangle.fill")
+                Label(i18n.txChainMismatchWarn, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .fontWeight(.semibold)
                     .foregroundColor(themeColor)
 
                 if let target = targetChain {
-                    Text("请求网络为 \(target.name)，当前为 \(datastore.currentChain.name)")
+                    Text(i18n.txChainMismatchFormat(target.name, datastore.currentChain.name))
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                         .lineLimit(2)
                 } else {
-                    Text("本地未配置 Chain ID: \(parsedTx.chainId)，请先在网络管理中添加")
+                    Text(i18n.txUnkownChainFormat(Int(parsedTx.chainId)))
                         .font(.system(size: 10))
                         .foregroundColor(.secondary)
                         .lineLimit(2)
@@ -552,7 +553,7 @@ struct TransactionConfirmView: View {
                         server.switchChain(chainId: target.chainId)
                     }
                 }) {
-                    Text("切换网络")
+                    Text(i18n.txSwitchChain)
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundColor(.white)
                         .padding(.horizontal, 8)
@@ -575,11 +576,11 @@ struct TransactionConfirmView: View {
     @ViewBuilder
     private var txDetailSection: some View {
         VStack(spacing: 10) {
-            DetailRowView(title: "发送方 (From)", value: server.shortAddress, isMonospaced: true)
+            DetailRowView(title: i18n.txFrom, value: server.shortAddress, isMonospaced: true)
             Divider()
             
             HStack {
-                Text("预估网络费")
+                Text(i18n.txEstimateGas)
                     .font(.caption)
                     .foregroundColor(.secondary)
                 Spacer()
@@ -587,11 +588,11 @@ struct TransactionConfirmView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     
                     if simulationResult.state == .reverted {
-                        Text("无法估算 (交易将回滚)")
+                        Text(i18n.txSimulateRevert)
                             .font(.system(.caption, design: .monospaced))
                             .foregroundColor(.red)
                     } else if simulationResult.state == .failure || errorMessage != nil && parsedTx.gasLimit == 0 {
-                        Text("估算失败")
+                        Text(i18n.txSimulateFailure)
                             .font(.system(.caption, design: .monospaced))
                             .foregroundColor(.red)
                     } else {
@@ -604,7 +605,7 @@ struct TransactionConfirmView: View {
                         withAnimation(.easeInOut(duration: 0.2)) { showGasEditor = true }
                     }) {
                         HStack(spacing: 3) {
-                            Text("\(selectedGasOption.name)·优先费: \(parsedTx.formattedPriorityFee)")
+                            Text(String(format: i18n.txTipFormat, selectedGasOption.name, parsedTx.formattedPriorityFee))
                             Image(systemName: "pencil")
                         }
                         .font(.system(size: 10, design: .monospaced))
@@ -617,7 +618,7 @@ struct TransactionConfirmView: View {
             if parsedTx.isContractCall {
                 Divider()
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("合约调用数据 (Data 摘要)")
+                    Text(i18n.txCalldataShort)
                         .font(.caption)
                         .foregroundColor(.secondary)
                     Text(parsedTx.dataPreview)
@@ -661,7 +662,7 @@ struct DetailRowView: View {
                         .foregroundColor(isCopied ? .green : .secondary)
                 }
                 .buttonStyle(.borderless)
-                .help("复制完整内容: \(copyVal)")
+                .help(String(format: I18n.shared.txCopyFormat, copyVal))
             }
         }
     }
@@ -711,12 +712,12 @@ struct DiscoveredTokensDrawer: View {
                 Image(systemName: "sparkles.rectangle.stack")
                     .font(.caption)
                     .foregroundColor(.accentColor)
-                Text("发现 \(tokens.count) 个新资产")
+                Text(I18n.shared.txFoundTokenFormat(tokens.count))
                     .font(.caption)
                     .fontWeight(.medium)
                     .foregroundColor(.primary)
                 Spacer()
-                Text(isExpanded ? "收起" : "查看详情")
+                Text(isExpanded ? I18n.shared.txDrawerCollapse : I18n.shared.txDrawerExpand)
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
@@ -759,7 +760,7 @@ private struct DiscoveredTokenRow: View {
                         .cornerRadius(4)
                 }
 
-                Text("\(token.name) · 精度 \(token.decimals)")
+                Text(I18n.shared.txTokenInfoFormat(token.name, token.decimals))
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -779,7 +780,7 @@ private struct DiscoveredTokenRow: View {
             }) {
                 HStack(spacing: 3) {
                     Image(systemName: alreadyAdded ? "checkmark" : "plus")
-                    Text(alreadyAdded ? "已加入" : "加入白名单")
+                    Text(alreadyAdded ? I18n.shared.txAlreadyAdd : I18n.shared.txAddWhitelists)
                 }
                 .font(.system(size: 10, weight: .medium))
             }
@@ -810,7 +811,7 @@ struct AllowanceEditorOverlayView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("修改 \(tokenSymbol) 授权额度")
+                    Text(I18n.shared.txEditAllowanceFormat(tokenSymbol))
                         .font(.headline)
                     Spacer()
                     Button(action: onDismiss) {
@@ -820,12 +821,12 @@ struct AllowanceEditorOverlayView: View {
                     .buttonStyle(.plain)
                 }
 
-                Text("输入允许该合约动用的最大代币数量（输入 0 为撤销授权）：")
+                Text(I18n.shared.txEditAllowanceHint)
                     .font(.caption2)
                     .foregroundColor(.secondary)
 
                 HStack {
-                    TextField("例如：100", text: $amountInput)
+                    TextField(I18n.shared.txEditAllowanceInputHint, text: $amountInput)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.subheadline, design: .rounded))
                     Text(tokenSymbol)
@@ -835,10 +836,10 @@ struct AllowanceEditorOverlayView: View {
                 }
 
                 HStack(spacing: 10) {
-                    Button("取消", action: onDismiss)
+                    Button(I18n.shared.appCancel, action: onDismiss)
                         .frame(maxWidth: .infinity)
 
-                    Button("确定") {
+                    Button(I18n.shared.appConfirm) {
                         onSave(amountInput)
                         onDismiss()
                     }
@@ -874,7 +875,7 @@ struct ParsedEthTransaction {
     let priorityFeeGwei: Double
     
     var shortToAddress: String {
-        guard toAddress.count >= 12 else { return toAddress.isEmpty ? "创建合约" : toAddress }
+        guard toAddress.count >= 12 else { return toAddress.isEmpty ? I18n.shared.txCreateContract : toAddress }
         return "\(toAddress.prefix(8))...\(toAddress.suffix(6))"
     }
     
@@ -885,7 +886,8 @@ struct ParsedEthTransaction {
     
     var dataPreview: String {
         guard rawDataHex.count > 10 else { return rawDataHex }
-        return "函数选择器: \(rawDataHex.prefix(10)) (共 \(rawDataHex.count / 2 - 1) 字节)"
+        let selector = String(rawDataHex.prefix(10))
+        return I18n.shared.txSelectorFormat(selector, rawDataHex.count / 2 - 1)
     }
     
     var ethAmountString: String {
@@ -905,7 +907,7 @@ struct ParsedEthTransaction {
     
     // 计算属性：实时估算最高网络费（ETH）
     var estimatedMaxFeeETH: String {
-        guard gasLimit > 0, maxFeeGwei > 0 else { return "估算中..." }
+        guard gasLimit > 0, maxFeeGwei > 0 else { return I18n.shared.txEstimating }
         let eth = (Double(gasLimit) * maxFeeGwei) / 1e9
         return String(format: "~%.6f ETH", eth)
     }

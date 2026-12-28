@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var datastore = DatastoreManager.shared
     @Binding var isPresented: Bool
@@ -56,15 +57,15 @@ struct SettingsView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
 
                 Spacer()
-                Text("安全与设置").font(.headline)
+                Text(i18n.settingTitle).font(.headline)
                 Spacer()
-                Text("返回").opacity(0)
+                Text(i18n.appNavBack).opacity(0)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -77,16 +78,16 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     // 自动锁定时间设置卡片
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("自动锁定时间", systemImage: "lock.rotation")
+                        Label(i18n.settingLockTimerHint, systemImage: "lock.rotation")
                             .font(.caption)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
 
                         Picker("", selection: $autoLockMinutes) {
-                            Text("1 分钟").tag(1)
-                            Text("5 分钟").tag(5)
-                            Text("15 分钟").tag(15)
-                            Text("永不").tag(0)
+                            Text(i18n.settingTimerFormat(1)).tag(1)
+                            Text(i18n.settingTimerFormat(5)).tag(5)
+                            Text(i18n.settingTimerFormat(15)).tag(15)
+                            Text(i18n.settingTimerForever).tag(0)
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
@@ -94,7 +95,7 @@ struct SettingsView: View {
                             server.resetAutoLockTimer()
                         }
 
-                        Text(autoLockMinutes == 0 ? "警告：仅在手动点击锁定时才会清除内存私钥" : "无操作 \(autoLockMinutes) 分钟后自动清除内存私钥并上锁")
+                        Text(autoLockMinutes == 0 ? i18n.settingTimerWarn : i18n.settingTimerInfoFormat(autoLockMinutes))
                             .font(.caption2)
                             .foregroundColor(autoLockMinutes == 0 ? .orange : .secondary)
                     }
@@ -103,19 +104,45 @@ struct SettingsView: View {
                     .cornerRadius(12)
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
 
+                    // 语言切换
+                    // 语言切换设置卡片
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(i18n.settingLanguageHint, systemImage: "character.bubble")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.secondary)
+
+                        Picker("", selection: Binding(
+                            get: { i18n.currentLang },
+                            set: { newLang in
+                                withAnimation(.easeInOut(duration: 0.15)) {
+                                    i18n.switchLang(newLang)
+                                }
+                            }
+                        )) {
+                            Text("简体中文").tag(AppLanguage.zh)
+                            Text("English").tag(AppLanguage.en)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    }
+                    .padding(12)
+                    .background(Color(nsColor: .controlBackgroundColor))
+                    .cornerRadius(12)
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+
+                    
                     // 在 ScrollView 的 VStack 中加入高安全防御开关卡片：
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(isOn: $blockPermit2) {
-                            Label("拦截 Permit2 离线授权", systemImage: "shield.lefthalf.filled")
+                            Label(i18n.settingPermit2Hint, systemImage: "shield.lefthalf.filled")
                                 .font(.caption)
                                 .fontWeight(.semibold)
                         }
                         .toggleStyle(.switch)
                         .controlSize(.small)
 
-                        Text(blockPermit2
-                             ? "已开启：自动屏蔽 ERC-20 Permit2 离线签名，强制 DApp 降级为安全的链上 Approve 交易。"
-                             : "警告：已关闭拦截，允许 DApp 请求免 Gas 离线代币授权，请务必仔细核对签名参数。")
+                        Text(blockPermit2 ? i18n.settingPermit2Info : i18n.settingPermit2Warn)
                             .font(.caption2)
                             .foregroundColor(blockPermit2 ? .secondary : .orange)
                             .frame(maxWidth: .infinity)
@@ -125,14 +152,14 @@ struct SettingsView: View {
                         
                         // 账户切换在标签页全局同步.
                         Toggle(isOn: $globalAccountSync) {
-                            Label("账户切换时标签页全局同步", systemImage: "arrow.triangle.2.circlepath")
+                            Label(i18n.settingSyncHint, systemImage: "arrow.triangle.2.circlepath")
                                 .font(.caption)
                                 .fontWeight(.semibold)
                         }
                         .toggleStyle(.switch)
                         .controlSize(.small)
 
-                        Text("默认仅同步当前标签页，后台网页保持原状以保护隐私")
+                        Text(i18n.settingSyncInfo)
                             .font(.caption2)
                             .foregroundColor(.secondary)
                             .frame(maxWidth: .infinity)
@@ -150,7 +177,7 @@ struct SettingsView: View {
                         }
                     }) {
                         HStack {
-                            Label("修改锁屏密码", systemImage: "key.horizontal.fill")
+                            Label(i18n.settingChangePassword, systemImage: "key.horizontal.fill")
                                 .font(.caption)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.primary)
@@ -175,7 +202,7 @@ struct SettingsView: View {
                         }
                     }) {
                         HStack {
-                            Label("已连接网站", systemImage: "globe")
+                            Label(i18n.settingWebsite, systemImage: "globe")
                                 .foregroundColor(.primary)
                             Spacer()
                             Text("\(datastore.authorizedOrigins.count)")
@@ -199,7 +226,7 @@ struct SettingsView: View {
                         }
                     }) {
                         HStack {
-                            Label("常用地址簿", systemImage: "person.text.rectangle")
+                            Label(i18n.settingContact, systemImage: "person.text.rectangle")
                                 .foregroundColor(.primary)
                             Spacer()
                             Text("\(DatastoreManager.shared.contacts.count)")
@@ -223,7 +250,7 @@ struct SettingsView: View {
                         }
                     }) {
                         HStack(spacing: 12) {
-                            Label("网络管理", systemImage: "point.3.connected.trianglepath.dotted")
+                            Label(i18n.settingNetwork, systemImage: "point.3.connected.trianglepath.dotted")
                                 .foregroundColor(.primary)
                             Spacer()
                             Text(DatastoreManager.shared.currentChain.name)
@@ -250,7 +277,7 @@ struct SettingsView: View {
                             isPresented = false
                             server.lockSession()
                         }) {
-                            Label("立即锁定钱包", systemImage: "lock.fill")
+                            Label(i18n.settingLock, systemImage: "lock.fill")
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                         }
@@ -261,7 +288,7 @@ struct SettingsView: View {
                         Button(action: {
                             NSApplication.shared.terminate(nil)
                         }) {
-                            Label("退出 Quill", systemImage: "power")
+                            Label(i18n.settingQuit, systemImage: "power")
                                 .foregroundColor(.red)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)

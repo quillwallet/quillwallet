@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TokenManageView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var datastore = DatastoreManager.shared
     @Binding var isPresented: Bool
     
@@ -38,13 +39,13 @@ struct TokenManageView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
 
                 Spacer()
-                Text("管理代币").font(.headline)
+                Text(i18n.tokenManageTitle).font(.headline)
                 Spacer()
 
                 Button(action: {
@@ -57,7 +58,7 @@ struct TokenManageView: View {
                         .foregroundColor(.accentColor)
                 }
                 .buttonStyle(.borderless)
-                .help("添加自定义代币")
+                .help(i18n.tokenManageAdd)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -71,7 +72,7 @@ struct TokenManageView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
-                TextField("搜索代币名称或合约地址", text: $searchText)
+                TextField(i18n.tokenManageSearchHint, text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.caption)
 

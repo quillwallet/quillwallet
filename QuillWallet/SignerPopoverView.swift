@@ -52,6 +52,7 @@ struct SignerPopoverView: View {
 // 3. 轻量对话气泡页面（用于连接钱包、普通文本登录签名等低风险操作）
 // ============================================================================
 struct StandardRequestBubbleView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var keystore = KeystoreManager.shared
     let request: PendingSignRequest
@@ -122,7 +123,7 @@ struct StandardRequestBubbleView: View {
 
             // 3. 底部快捷操作栏（拒绝 / 允许授权）
             HStack(spacing: 12) {
-                Button("拒绝") {
+                Button(i18n.signRejectConfirm) {
                     server.sendResponse(
                         id: request.id,
                         result: nil,
@@ -153,7 +154,7 @@ struct StandardRequestBubbleView: View {
             HStack(spacing: 6) {
                 Image(systemName: "link.badge.plus")
                     .foregroundColor(.accentColor)
-                Text("请求连接并读取账户")
+                Text(i18n.signRequestAccount)
                     .font(.subheadline)
                     .fontWeight(.bold)
             }
@@ -179,7 +180,7 @@ struct StandardRequestBubbleView: View {
 
                 Spacer()
 
-                Text("使用中")
+                Text(i18n.signAccountUsing)
                     .font(.system(size: 9, weight: .bold))
                     .foregroundColor(.green)
                     .padding(.horizontal, 6)
@@ -194,10 +195,10 @@ struct StandardRequestBubbleView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 6) {
-                Label("允许该网站查看你的公开钱包地址与余额", systemImage: "checkmark.circle.fill")
+                Label(i18n.signAccountPerm1, systemImage: "checkmark.circle.fill")
                     .font(.caption2)
                     .foregroundColor(.secondary)
-                Label("允许向你发起交易或签名弹窗", systemImage: "checkmark.circle.fill")
+                Label(i18n.signAccountPerm2, systemImage: "checkmark.circle.fill")
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
@@ -212,7 +213,7 @@ struct StandardRequestBubbleView: View {
     private var personalSignCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Text("请求签署文本消息")
+                Text(i18n.signRequestPersonal)
                     .font(.subheadline)
                     .fontWeight(.bold)
             }
@@ -229,7 +230,7 @@ struct StandardRequestBubbleView: View {
             HStack(spacing: 6) {
                 Image(systemName: "info.circle")
                     .foregroundColor(.secondary)
-                Text("此签名通常用于登录身份验证，不会消耗任何 Gas 费用。")
+                Text(i18n.signPersonalInfo)
                     .font(.caption2)
                     .foregroundColor(.secondary)
             }
@@ -246,14 +247,14 @@ struct StandardRequestBubbleView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Text("请求签署结构化数据")
+                Text(i18n.signRequestTypeV4)
                     .font(.subheadline)
                     .fontWeight(.bold)
             }
 
             VStack(spacing: 6) {
                 HStack {
-                    Text("签名协议")
+                    Text(i18n.signType4Proto)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                     Spacer()
@@ -264,7 +265,7 @@ struct StandardRequestBubbleView: View {
 
                 if !parsed.primaryType.isEmpty {
                     HStack {
-                        Text("数据结构")
+                        Text(i18n.signType4Struct)
                             .font(.caption2)
                             .foregroundColor(.secondary)
                         Spacer()
@@ -280,7 +281,7 @@ struct StandardRequestBubbleView: View {
 
                 if !parsed.verifyingContract.isEmpty {
                     HStack {
-                        Text("校验合约")
+                        Text(i18n.signType4Contract)
                             .font(.caption2)
                             .foregroundColor(.secondary)
                         Spacer()
@@ -297,7 +298,7 @@ struct StandardRequestBubbleView: View {
             // 2. 完整展示格式化后的 message 核心内容（过滤掉冗长的 types 定义噪音）
             if !parsed.message.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("签名内容 (Message)")
+                    Text(i18n.signType4Message)
                         .font(.caption2)
                         .fontWeight(.semibold)
                         .foregroundColor(.secondary)
@@ -325,16 +326,16 @@ struct StandardRequestBubbleView: View {
             HStack(spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundColor(.orange)
-                Text("未知 RPC 请求")
+                Text(i18n.signRequestUnkown)
                     .font(.subheadline)
                     .fontWeight(.bold)
             }
 
-            Text("方法名: \(request.method)")
+            Text(String(format: i18n.signMethodFormat, request.method))
                 .font(.system(.caption, design: .monospaced))
                 .foregroundColor(.secondary)
 
-            Text("请展开下方原始请求数据仔细核对参数后再决定是否放行。")
+            Text(i18n.signRequestWarn)
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
@@ -354,7 +355,7 @@ struct StandardRequestBubbleView: View {
                 }
             }) {
                 HStack {
-                    Text("查看原始请求数据 (\(request.method))")
+                    Text(i18n.signDiscloureFormat(request.method))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                     Spacer()
@@ -382,7 +383,7 @@ struct StandardRequestBubbleView: View {
                     }) {
                         HStack(spacing: 3) {
                             Image(systemName: isRawCopied ? "checkmark" : "doc.on.doc")
-                            Text(isRawCopied ? "已复制" : "复制报文")
+                            Text(isRawCopied ? i18n.signCopied : i18n.signCopyRequest)
                         }
                         .font(.system(size: 10))
                         .foregroundColor(isRawCopied ? .green : .accentColor)
@@ -458,11 +459,11 @@ struct StandardRequestBubbleView: View {
     }
 
     private var subtitleText: String {
-        isSignMessage ? "请求进行数字签名验证" : "请求建立本地安全连接"
+        isSignMessage ? i18n.signRequestSign : i18n.signRequestConnect
     }
 
     private var approveButtonTitle: String {
-        isSignMessage ? "确认签名" : "允许连接"
+        isSignMessage ? i18n.signSignConfirm : i18n.signConnectConfirm
     }
 
     private var decodedPersonalMessage: String {
@@ -513,11 +514,11 @@ struct StandardRequestBubbleView: View {
               let typedStr = arr[1] as? String,
               let typedData = typedStr.data(using: .utf8),
               let root = try? JSONSerialization.jsonObject(with: typedData) as? [String: Any] else {
-            return TypedDataSummary(domainName: "未知协议", primaryType: "", verifyingContract: "", message: "")
+            return TypedDataSummary(domainName: i18n.signType4UnkownProto, primaryType: "", verifyingContract: "", message: "")
         }
 
         let domain = root["domain"] as? [String: Any] ?? [:]
-        let domainName = (domain["name"] as? String) ?? "未命名协议"
+        let domainName = (domain["name"] as? String) ?? i18n.signType4UnkownProto
         let verifyingContract = (domain["verifyingContract"] as? String) ?? ""
         let primaryType = (root["primaryType"] as? String) ?? ""
         var message = ""

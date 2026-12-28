@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct NetworkDropdownCard: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @Binding var isPresented: Bool
     var onOpenManagement: () -> Void
@@ -27,7 +28,7 @@ struct NetworkDropdownCard: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
 
-                TextField("搜索网络或 Chain ID", text: $searchText)
+                TextField(i18n.networkSwitcherSearchHint, text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.caption)
 
@@ -79,7 +80,7 @@ struct NetworkDropdownCard: View {
                 HStack(spacing: 5) {
                     Image(systemName: "point.3.connected.trianglepath.dotted")
                         .font(.caption2)
-                    Text("管理网络配置")
+                    Text(i18n.networkSwitcherManage)
                         .font(.caption)
                         .fontWeight(.medium)
                 }

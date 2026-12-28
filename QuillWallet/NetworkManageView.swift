@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NetworkManagementView: View {
     @Binding var isPresented: Bool
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var datastore = DatastoreManager.shared
 
     @State private var isShowingForm = false
@@ -46,14 +47,14 @@ struct NetworkManagementView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
 
                 Spacer()
 
-                Text("网络管理")
+                Text(i18n.networkTitle)
                     .font(.headline)
 
                 Spacer()
@@ -69,7 +70,7 @@ struct NetworkManagementView: View {
                         .foregroundColor(.accentColor)
                 }
                 .buttonStyle(.plain)
-                .help("添加自定义网络")
+                .help(i18n.networkAddCustom)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -83,7 +84,7 @@ struct NetworkManagementView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
-                TextField("搜索网络名称、Chain ID 或符号", text: $searchText)
+                TextField(i18n.networkSearchHint, text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.caption)
 
@@ -111,7 +112,7 @@ struct NetworkManagementView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.title2)
                         .foregroundColor(.secondary.opacity(0.6))
-                    Text("未找到匹配的网络")
+                    Text(i18n.networkNotFound)
                         .font(.caption)
                         .foregroundColor(.secondary)
                     Spacer()

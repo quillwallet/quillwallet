@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AuthorizedOriginView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var datastore = DatastoreManager.shared
     @Binding var isPresented: Bool
@@ -14,18 +15,18 @@ struct AuthorizedOriginView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
 
                 Spacer()
-                Text("已连接网站").font(.headline)
+                Text(i18n.websiteTitle).font(.headline)
                 Spacer()
 
                 // 右上角：一键全部断开按钮（仅当存在已授权网站时显示）
                 if !datastore.authorizedOrigins.isEmpty {
-                    Button("全部断开") {
+                    Button(i18n.websiteRevokeAll) {
                         showRevokeAllAlert = true
                     }
                     .font(.caption)
@@ -33,7 +34,7 @@ struct AuthorizedOriginView: View {
                     .buttonStyle(.borderless)
                 } else {
                     // 占位保持标题居中对齐
-                    Text("全部断开").font(.caption).hidden()
+                    Text(i18n.websiteRevokeAll).font(.caption).hidden()
                 }
             }
             .padding(.horizontal, 16)
@@ -49,11 +50,11 @@ struct AuthorizedOriginView: View {
                     Image(systemName: "globe.badge.chevron.backward")
                         .font(.system(size: 32))
                         .foregroundColor(.secondary.opacity(0.6))
-                    Text("暂无已授权的 DApp 网站")
+                    Text(i18n.websiteEmpty)
                         .font(.subheadline)
                         .fontWeight(.medium)
                         .foregroundColor(.secondary)
-                    Text("当你在浏览器中同意网站连接请求后，授权记录会保存在这里")
+                    Text(i18n.websiteUsage)
                         .font(.caption2)
                         .foregroundColor(.secondary.opacity(0.8))
                         .multilineTextAlignment(.center)
@@ -76,16 +77,16 @@ struct AuthorizedOriginView: View {
                 }
             }
         }
-        .alert("断开所有网站连接？", isPresented: $showRevokeAllAlert) {
-            Button("取消", role: .cancel) {}
-            Button("全部断开", role: .destructive) {
+        .alert(i18n.websiteAlertTitle, isPresented: $showRevokeAllAlert) {
+            Button(i18n.appCancel, role: .cancel) {}
+            Button(i18n.websiteRevoke, role: .destructive) {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     server.broadcastAccountRevoke("")
                     datastore.revokeAllOrigins()
                 }
             }
         } message: {
-            Text("断开后，所有 DApp 网页下次访问时都需要重新请求你的连接授权。")
+            Text(i18n.websiteAlert)
         }
     }
 
@@ -129,7 +130,7 @@ private struct ConnectedSiteRow: View {
 
             // 右侧独立微胶囊“断开”按钮
             Button(action: onRevoke) {
-                Text("断开")
+                Text(I18n.shared.websiteRevoke)
                     .font(.caption2)
                     .fontWeight(.medium)
                     .foregroundColor(.red)
@@ -139,7 +140,7 @@ private struct ConnectedSiteRow: View {
                     .clipShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help("撤销该网站的连接授权")
+            .help(I18n.shared.websiteRevokeHelp)
         }
         .padding(10)
         .background(Color(nsColor: .controlBackgroundColor))

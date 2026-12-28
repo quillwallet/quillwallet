@@ -3,6 +3,7 @@ import SwiftUI
 struct AddCustomTokenView: View {
     @Binding var isPresented: Bool
 
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var datastore = DatastoreManager.shared
     @State private var selectedChain: ChainConfig = DatastoreManager.shared.currentChain
     @State private var addressInput: String = ""
@@ -17,15 +18,15 @@ struct AddCustomTokenView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
 
                 Spacer()
-                Text("添加自定义代币").font(.headline)
+                Text(i18n.addTokenTitle).font(.headline)
                 Spacer()
-                Text("返回").hidden()
+                Text(i18n.appNavBack).hidden()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -39,7 +40,7 @@ struct AddCustomTokenView: View {
                     // 网络选择与合约地址输入卡片
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("所属网络")
+                            Text(i18n.addTokenChainSelectHint)
                                 .font(.caption)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.secondary)
@@ -62,12 +63,12 @@ struct AddCustomTokenView: View {
 
                         Divider()
 
-                        Text("ERC-20 / NFT 合约地址")
+                        Text(i18n.addTokenTokenHint)
                             .font(.caption)
                             .fontWeight(.semibold)
                             .foregroundColor(.secondary)
 
-                        TextField("输入或粘贴 0x 开头的合约地址", text: $addressInput)
+                        TextField(i18n.addTokenInputHint, text: $addressInput)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(.caption, design: .monospaced))
                             .onChange(of: addressInput) { _, newValue in
@@ -83,7 +84,7 @@ struct AddCustomTokenView: View {
                     if isFetching {
                         HStack(spacing: 8) {
                             ProgressView().controlSize(.small)
-                            Text("正在「\(selectedChain.name)」识别代币信息...")
+                            Text(i18n.addTokenDetectingFormat(selectedChain.name))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -92,7 +93,7 @@ struct AddCustomTokenView: View {
                     } else if let token = fetchedToken {
                         VStack(spacing: 8) {
                             HStack {
-                                Label(token.decimals == 0 ? "已识别 NFT (ERC-721)" : "已识别标准 ERC-20 代币", systemImage: "checkmark.seal.fill")
+                                Label(token.decimals == 0 ? i18n.addTokenFoundERC721 : i18n.addTokenFoundERC20, systemImage: "checkmark.seal.fill")
                                     .font(.caption2)
                                     .fontWeight(.semibold)
                                     .foregroundColor(.primary)
@@ -102,7 +103,7 @@ struct AddCustomTokenView: View {
                             Divider()
 
                             HStack {
-                                Text("代币符号")
+                                Text(i18n.addTokenTokenSymbol)
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                 Spacer()
@@ -112,7 +113,7 @@ struct AddCustomTokenView: View {
                             }
 
                             HStack {
-                                Text("代币全称")
+                                Text(i18n.addTokenTokenName)
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                 Spacer()
@@ -121,7 +122,7 @@ struct AddCustomTokenView: View {
                             }
 
                             HStack {
-                                Text("精度 (Decimals)")
+                                Text(i18n.addTokenTokenDecimals)
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                 Spacer()
@@ -144,7 +145,7 @@ struct AddCustomTokenView: View {
 
                     // 底部确认添加主按钮
                     Button(action: confirmAddToken) {
-                        Text("确认添加")
+                        Text(i18n.addTokenAddConfirm)
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 4)
@@ -173,13 +174,13 @@ struct AddCustomTokenView: View {
         guard !cleanAddr.isEmpty else { return }
         guard cleanAddr.hasPrefix("0x"), cleanAddr.count == 42 else {
             if cleanAddr.count >= 42 {
-                errorMsg = "请输入有效的 42 位 0x 合约地址"
+                errorMsg = i18n.addTokenAddressWarn
             }
             return
         }
 
         if datastore.getToken(targetChain.chainId, byAddress: cleanAddr) != nil {
-            errorMsg = "「\(targetChain.name)」下该 Token 已经存在了"
+            errorMsg = String(format: i18n.addTokenExistFormat, targetChain.name)
             return
         }
 
@@ -195,7 +196,7 @@ struct AddCustomTokenView: View {
                 if let meta = meta {
                     fetchedToken = meta
                 } else {
-                    errorMsg = "未在「\(targetChain.name)」查询到代币信息，请检查合约地址"
+                    errorMsg = i18n.addTokenNotFoundFormat(targetChain.name)
                 }
             }
         }

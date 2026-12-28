@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ImportAccountView: View {
+    @ObservedObject private var i18n = I18n.shared
     @ObservedObject var keystore = KeystoreManager.shared
     @Binding var isPresented: Bool
 
@@ -30,15 +31,15 @@ struct ImportAccountView: View {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
-                        Text("返回")
+                        Text(i18n.appNavBack)
                     }
                 }
                 .buttonStyle(.borderless)
 
                 Spacer()
-                Text("导入私钥账户").font(.headline)
+                Text(i18n.importTitle).font(.headline)
                 Spacer()
-                Text("返回").hidden()
+                Text(i18n.appNavBack).hidden()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -53,7 +54,7 @@ struct ImportAccountView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.shield.fill")
                             .foregroundColor(.accentColor)
-                        Text("私钥仅在本地高强度加密保存，绝不上传网络。")
+                        Text(i18n.importInfo)
                             .font(.caption2)
                             .foregroundColor(.secondary)
                     }
@@ -67,12 +68,12 @@ struct ImportAccountView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         // 1. 账户名称
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("账户名称")
+                            Text(i18n.importNameHint)
                                 .font(.caption)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.secondary)
 
-                            TextField("例如：主交易账户、DeFi 专号", text: $nameInput)
+                            TextField(i18n.importNameInputHint, text: $nameInput)
                                 .textFieldStyle(.roundedBorder)
                         }
 
@@ -80,12 +81,12 @@ struct ImportAccountView: View {
 
                         // 2. 64 位十六进制私钥输入
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("以太坊私钥 (64 位 Hex)")
+                            Text(i18n.importKeyHint)
                                 .font(.caption)
                                 .fontWeight(.semibold)
                                 .foregroundColor(.secondary)
 
-                            SecureField("粘贴私钥（支持带或不带 0x 前缀）", text: $privateKeyInput)
+                            SecureField(i18n.importKeyInputHint, text: $privateKeyInput)
                                 .textFieldStyle(.roundedBorder)
                                 .font(.system(.caption, design: .monospaced))
 
@@ -94,7 +95,7 @@ struct ImportAccountView: View {
                                 HStack(spacing: 4) {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundColor(.green)
-                                    Text("推导地址：\(addr.prefix(8))...\(addr.suffix(6))")
+                                    Text(String(format: i18n.importDeriveFormat, String(addr.prefix(8)), String(addr.suffix(6))))
                                         .font(.system(size: 10, design: .monospaced))
                                         .foregroundColor(.green)
                                 }
@@ -117,7 +118,7 @@ struct ImportAccountView: View {
 
                     // 确认导入主按钮
                     Button(action: handleConfirm) {
-                        Text(isSecretGenerateMode ? "生成临时钱包" : "确认导入")
+                                        Text(isSecretGenerateMode ? i18n.importMagicConfirm : i18n.importConfirm)
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 4)

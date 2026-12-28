@@ -11,9 +11,9 @@ enum GasFeeOption: String, CaseIterable, Identifiable {
     // 界面渲染用的
     var name: String {
         switch self {
-        case .normal: return "标准"
-        case .fast: return "快速"
-        case .custom: return "自定义"
+        case .normal: return I18n.shared.gasTierNormal
+        case .fast: return I18n.shared.gasTierFast
+        case .custom: return I18n.shared.gasTierCustom
         }
     }
     
