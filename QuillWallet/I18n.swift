@@ -1,7 +1,7 @@
 import SwiftUI
 import Combine
 
-enum AppLanguage: String {
+enum AppLanguage: String, CaseIterable {
     case zh
     case en
 }
@@ -329,14 +329,20 @@ final class I18n: ObservableObject {
     var signConnectConfirm = ""
     
     
-    
-    
     private init() {
+        #if DEBUG
+        Self.verifyAllLanguages()
+        #endif
+        
         // 读取上次保存的语言，首次启动默认中文（或跟随系统）
         let saved = UserDefaults.standard.string(forKey: "app_language")
         let initial = AppLanguage(rawValue: saved ?? "") ?? .en
         switchLang(initial)
     }
+    
+    #if DEBUG
+    private init(forVerificationOnly: Bool) {}
+    #endif
 
     func switchLang(_ lang: AppLanguage) {
         currentLang = lang
@@ -597,6 +603,9 @@ final class I18n: ObservableObject {
         importKeyHint = "Ethereum Private Key (64-char Hex)"
         importKeyInputHint = "Paste private key (with or without 0x prefix)"
         importDeriveFormat = "Derived Address: %@...%@"
+        importMagicConfirm = "Generate Burner Wallet"
+        importConfirm = "Confirm Import"
+        
         // Detail
         accountDetailTitle = "Account Details"
         accountDeleteAlertTitle = "Remove this account?"
@@ -887,6 +896,8 @@ final class I18n: ObservableObject {
         importKeyHint = "以太坊私钥 (64 位 Hex)"
         importKeyInputHint = "粘贴私钥（支持带或不带 0x 前缀）"
         importDeriveFormat = "推导地址：%@...%@"
+        importMagicConfirm = "生成临时钱包"
+        importConfirm = "确认导入"
         // Detail
         accountDetailTitle = "账户详情"
         accountDeleteAlertTitle = "移除此账户？"
@@ -931,3 +942,52 @@ final class I18n: ObservableObject {
     }
 }
 
+#if DEBUG
+extension I18n {
+    /// 遍历所有语言，各自使用独立的全新空白实例进行隔离校验
+    static func verifyAllLanguages() {
+        for lang in AppLanguage.allCases {
+            let cleanInstance = I18n(forVerificationOnly: true)
+            switch lang {
+            case .zh: cleanInstance.applyZh()
+            case .en: cleanInstance.applyEn()
+            }
+            cleanInstance.verifyCompleteness(for: lang)
+        }
+    }
+
+    private func verifyCompleteness(for lang: AppLanguage) {
+        let mirror = Mirror(reflecting: self)
+        var missingKeys: [String] = []
+        let ignoredKeys: Set<String> = ["_currentLang", "currentLang"]
+
+        for child in mirror.children {
+            guard let key = child.label, !ignoredKeys.contains(key) else { continue }
+
+            // 1. 检查普通 String 是否为空
+            if let strValue = child.value as? String {
+                if strValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    missingKeys.append("\(key) (Empty String)")
+                }
+            }
+            // 2. 检查隐式解包闭包 (Formater1/2/3) 是否仍为 nil
+            else {
+                let valueMirror = Mirror(reflecting: child.value)
+                if valueMirror.displayStyle == .optional && valueMirror.children.isEmpty {
+                    missingKeys.append("\(key) (Nil Formater)")
+                }
+            }
+        }
+
+        if !missingKeys.isEmpty {
+            let report = missingKeys.joined(separator: "\n  - ")
+            print("⚠️ [I18n 自检警告] 语言 [\(lang.rawValue)] 存在 \(missingKeys.count) 个未初始化的文案：\n  - \(report)")
+            // 如需漏填时直接触发断言中断，可取消下一行注释：
+            // assertionFailure("I18n [\(lang.rawValue)] 存在漏填项")
+        } else {
+            let totalCount = mirror.children.count - 1
+            print("✅ [I18n 自检通过] 语言 [\(lang.rawValue)] 全部 \(totalCount) 项文案均已完整配置。")
+        }
+    }
+}
+#endif
