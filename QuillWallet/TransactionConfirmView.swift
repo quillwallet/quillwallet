@@ -459,7 +459,7 @@ struct TransactionConfirmView: View {
                 privateKey: privKey,
                 fromAddress: server.walletAddress,
                 rpcURL: server.currentChain.rpcURL,
-                chainID: 0x1,
+                chainID: Int64(server.currentChain.chainId),
                 rawParamsJSON: currentRawParams
             )
 
@@ -932,8 +932,16 @@ struct ParsedEthTransaction {
                 maxFeeGwei: 0,
                 priorityFeeGwei: 0)
         }
-        // chain id
-        let chainId = hexToUInt64((tx["chainId"] as? String) ?? "0x0")
+        // chain id: hex or decimal or missing
+        var chainId: UInt64 = 0
+        if let chainStr = tx["chainId"] as? String {
+            chainId = hexToUInt64(chainStr)
+        } else if let chainNum = tx["chainId"] as? NSNumber {
+            chainId = chainNum.uint64Value
+        }
+        if chainId == 0 {
+            chainId = UInt64(DatastoreManager.shared.currentChain.chainId)
+        }
 
         let from = (tx["from"] as? String) ?? ""
         let to = (tx["to"] as? String) ?? ""
