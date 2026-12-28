@@ -45,6 +45,19 @@ struct TxIntentView: View {
                 operatorContact: operatorContact,
                 isApproved: isApproved
             )
+        case .permit2Approve(let permit2Contract, let tokenContract, let symbol, _, _, let spenderAddr, let spenderContact, let allowance, let expirationText, let isUnlimited, let isRevoke, let isKnown):
+            permit2ApproveCard(
+                permit2Contract: permit2Contract,
+                tokenContract: tokenContract,
+                symbol: symbol,
+                spenderAddr: spenderAddr,
+                spenderContact: spenderContact,
+                allowance: allowance,
+                expirationText: expirationText,
+                isUnlimited: isUnlimited,
+                isRevoke: isRevoke,
+                isKnown: isKnown
+            )
             
         case .contractInteraction(let contractAddr, let contactName, let ethValue, let selector):
             contractInteractionCard(
@@ -150,12 +163,12 @@ struct TxIntentView: View {
         cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
             VStack(spacing: 6) {
                 if isRevoke {
-                    approveRevokeContent(symbol)
+                    approveRevokeContent(title: i18n.intentRevokeHint, symbol)
                 } else
                 if isUnlimited {
-                    approveUnlimitContent(symbol)
+                    approveUnlimitContent(title: i18n.intentUnlimitHint, symbol)
                 } else {
-                    approveLimitedContent(symbol, allowance, isKnown)
+                    approveLimitedContent(title: i18n.intentLimitedHint, symbol, allowance, isKnown)
                 }
                 if let onEdit = onEditAllowance {
                     Button(action: onEdit) {
@@ -186,12 +199,12 @@ struct TxIntentView: View {
     }
     
     @ViewBuilder
-    private func approveRevokeContent(_ symbol: String) -> some View {
+    private func approveRevokeContent(title: String, _ symbol: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "checkmark.shield.fill")
                 .font(.caption2)
                 .foregroundColor(.green)
-            Text(i18n.intentRevokeHint)
+            Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
                 .foregroundColor(.green)
@@ -202,12 +215,12 @@ struct TxIntentView: View {
     }
     
     @ViewBuilder
-    private func approveUnlimitContent(_ symbol: String) -> some View {
+    private func approveUnlimitContent(title: String, _ symbol: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "exclamationmark.shield.fill")
                 .font(.caption2)
                 .foregroundColor(.red)
-            Text(i18n.intentUnlimitHint)
+            Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
                 .foregroundColor(.red)
@@ -218,12 +231,12 @@ struct TxIntentView: View {
     }
     
     @ViewBuilder
-    private func approveLimitedContent(_ symbol: String, _ allowance: String, _ isKnown: Bool) -> some View {
+    private func approveLimitedContent(title: String, _ symbol: String, _ allowance: String, _ isKnown: Bool) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "key.fill")
                 .font(.caption2)
                 .foregroundColor(.orange)
-            Text(i18n.intentAllowanceHint)
+            Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
                 .foregroundColor(.orange)
@@ -262,6 +275,53 @@ struct TxIntentView: View {
             VStack(spacing: 8) {
                 recipientRow(title: i18n.intentSpender, address: operatorAddr, contactName: operatorContact)
                 contractInfoRow(title: i18n.intentNFTContract, address: nftContract)
+            }
+        }
+    }
+    
+    // 6. Permit2 授权 / 撤销卡片 (0x87517c45)
+    private func permit2ApproveCard(
+        permit2Contract: String,
+        tokenContract: String,
+        symbol: String,
+        spenderAddr: String,
+        spenderContact: String?,
+        allowance: String,
+        expirationText: String,
+        isUnlimited: Bool,
+        isRevoke: Bool,
+        isKnown: Bool
+    ) -> some View {
+        cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
+            VStack(spacing: 6) {
+                if isRevoke {
+                    approveRevokeContent(title: i18n.intentPermit2RevokeHint, symbol)
+                } else if isUnlimited {
+                    approveUnlimitContent(title: i18n.intentPermit2UnlimitHint, symbol)
+                } else {
+                    approveLimitedContent(title: i18n.intentPermit2LimitedHint, symbol, allowance, isKnown)
+                }
+            }
+            .padding(.vertical, 4)
+
+            Divider()
+
+            VStack(spacing: 8) {
+                recipientRow(title: "授权对象 (Spender)", address: spenderAddr, contactName: spenderContact)
+                contractInfoRow(title: "授权代币 (\(symbol))", address: tokenContract)
+                
+                HStack {
+                    Text("有效期 (Expiration)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Text(expirationText)
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.primary)
+                }
+
+                contractInfoRow(title: "Permit2 合约", address: permit2Contract)
             }
         }
     }

@@ -43,6 +43,22 @@ enum TxIntent {
         operatorContactName: String?,
         isApproved: Bool // true = 授予全部权限（高危），false = 撤销授权（安全）
     )
+    
+    /// 新增 3：Permit2 授权 / 撤销 (0x87517c45)
+    case permit2Approve(
+        permit2Contract: String,
+        tokenContract: String,
+        tokenSymbol: String,
+        tokenName: String,
+        decimals: Int,
+        spenderAddress: String,
+        spenderContactName: String?,
+        formattedAllowance: String,
+        expirationText: String,
+        isUnlimited: Bool,
+        isRevoke: Bool,
+        isKnownToken: Bool
+    )
 
     /// 3. 通用智能合约调用
     case contractInteraction(
@@ -129,6 +145,11 @@ enum TxIntentInterpreter {
         // 3. ERC-721 / ERC-1155 setApprovalForAll(address,bool)
         if cleanData.hasPrefix("0xa22cb465"), cleanData.count == 138 {
             return parseNFTApprovalForAll(tx: tx, cleanData: cleanData, datastore: datastore)
+        }
+        
+        // 3. Permit2 approve(address,address,uint160,uint48)
+        if cleanData.hasPrefix("0x87517c45"), cleanData.count == 266 {
+            return await parsePermit2Approve(tx: tx, cleanData: cleanData, datastore: datastore, rpcURL: rpcURL)
         }
 
         // 2. 空 calldata 匹配原生 ETH 转账
@@ -288,6 +309,89 @@ enum TxIntentInterpreter {
             operatorContactName: operatorContact,
             isApproved: isApproved
         )
+    }
+    
+    /// 解析 Permit2 approve(address token, address spender, uint160 amount, uint48 expiration)
+    @MainActor
+    private static func parsePermit2Approve(
+        tx: ParsedEthTransaction,
+        cleanData: String,
+        datastore: DatastoreManager,
+        rpcURL: String
+    ) async -> TxIntent {
+        let payload = String(cleanData.dropFirst(10)) // 去掉 "0x87517c45"
+        let rawTokenHex = String(payload.prefix(64))
+        let rawSpenderHex = String(payload.dropFirst(64).prefix(64))
+        let rawAmountHex = String(payload.dropFirst(128).prefix(64))
+        let rawExpirationHex = String(payload.dropFirst(192).prefix(64))
+        let chainId = Int(tx.chainId)
+
+        let tokenAddr = "0x" + String(rawTokenHex.suffix(40))
+        let tokenLower = tokenAddr.lowercased()
+        let spenderAddr = "0x" + String(rawSpenderHex.suffix(40))
+        let spenderContact = datastore.getContactName(forAddress: spenderAddr)
+
+        // uint160 判定：全 0 为撤销；非零高位超过 20 个 hex 字符（即 > 2^80）或接近 uint160 最大值视为无限额度
+        let nonZeroPrefix = rawAmountHex.drop(while: { $0 == "0" })
+        let isRevoke = nonZeroPrefix.isEmpty
+        let isUnlimited = nonZeroPrefix.count > 24
+
+        // 查询代币元数据（优先本地白名单，其次链上缓存查询）
+        var symbol = "UNKNOWN"
+        var name = "UNKNOWN ERC20 Token"
+        var decimals = 18
+        var isKnown = false
+
+        if let knownToken = datastore.getToken(chainId, byAddress: tokenLower) {
+            symbol = knownToken.symbol
+            name = knownToken.name
+            decimals = knownToken.decimals
+            isKnown = true
+        } else if let unknownToken = await getTokenInfo(chainId, contractLower: tokenLower, datastore: datastore, rpcURL: rpcURL) {
+            symbol = unknownToken.symbol
+            name = unknownToken.name
+            decimals = unknownToken.decimals
+        }
+
+        var allowanceText = formatHexAmount(rawAmountHex, decimals: decimals)
+        if isRevoke {
+            allowanceText = "0 (撤销授权)"
+        } else if isUnlimited {
+            allowanceText = "无限额度 (Unlimited)"
+        }
+
+        let expirationText = formatPermit2Expiration(rawExpirationHex, isRevoke: isRevoke)
+
+        return .permit2Approve(
+            permit2Contract: tx.toAddress,
+            tokenContract: tokenAddr,
+            tokenSymbol: symbol,
+            tokenName: name,
+            decimals: decimals,
+            spenderAddress: spenderAddr,
+            spenderContactName: spenderContact,
+            formattedAllowance: allowanceText,
+            expirationText: expirationText,
+            isUnlimited: isUnlimited,
+            isRevoke: isRevoke,
+            isKnownToken: isKnown
+        )
+    }
+
+    /// 解析 uint48 秒级过期时间戳
+    private static func formatPermit2Expiration(_ rawExpirationHex: String, isRevoke: Bool) -> String {
+        let u48Hex = String(rawExpirationHex.suffix(12))
+        guard let timestamp = UInt64(u48Hex, radix: 16), timestamp > 0 else {
+            return isRevoke ? "立即失效" : "未设置"
+        }
+        // 超过 2100-01-01 (4102444800) 视为永久有效
+        if timestamp >= 4_102_444_800 {
+            return "永久有效 (Unlimited)"
+        }
+        let date = Date(timeIntervalSince1970: TimeInterval(timestamp))
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter.string(from: date)
     }
 
     /// 解析 3：通用智能合约交互
