@@ -149,19 +149,14 @@ struct TxIntentView: View {
     ) -> some View {
         cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
             VStack(spacing: 6) {
-                HStack(spacing: 5) {
-                    Image(systemName: isRevoke ? "checkmark.shield.fill" : (isUnlimited ? "exclamationmark.shield.fill" : "key.fill"))
-                        .font(.caption2)
-                        .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : .orange))
-                    Text(formatTitle(isRevoke: isRevoke, isUnlimited: isUnlimited, name: name))
-                        .font(.caption2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : .orange))
+                if isRevoke {
+                    approveRevokeContent(symbol)
+                } else
+                if isUnlimited {
+                    approveUnlimitContent(symbol)
+                } else {
+                    approveLimitedContent(symbol, allowance, isKnown)
                 }
-                Text(isRevoke ? i18n.intentRevokeFormat(symbol) : (isUnlimited ? i18n.intentUnlimitFormat(symbol) : i18n.intentAllowanceFormat(allowance, symbol)))
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .foregroundColor(isRevoke ? .green : (isUnlimited ? .red : (isKnown ? .primary : .orange)))
-                
                 if let onEdit = onEditAllowance {
                     Button(action: onEdit) {
                         HStack(spacing: 3) {
@@ -190,14 +185,52 @@ struct TxIntentView: View {
         }
     }
     
-    private func formatTitle(isRevoke: Bool, isUnlimited: Bool, name: String) -> String {
-        if isRevoke {
-            return i18n.intentRevokeHintFormat(name)
+    @ViewBuilder
+    private func approveRevokeContent(_ symbol: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "checkmark.shield.fill")
+                .font(.caption2)
+                .foregroundColor(.green)
+            Text(i18n.intentRevokeHint)
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundColor(.green)
         }
-        if isUnlimited {
-            return i18n.intentUnlimitHintFormat(name)
+        Text(i18n.intentRevokeFormat(symbol))
+            .font(.system(size: 22, weight: .bold, design: .rounded))
+            .foregroundColor(.green)
+    }
+    
+    @ViewBuilder
+    private func approveUnlimitContent(_ symbol: String) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "exclamationmark.shield.fill")
+                .font(.caption2)
+                .foregroundColor(.red)
+            Text(i18n.intentUnlimitHint)
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundColor(.red)
         }
-        return i18n.intentAllowanceHintFormat(name)
+        Text(i18n.intentUnlimitFormat(symbol))
+            .font(.system(size: 22, weight: .bold, design: .rounded))
+            .foregroundColor(.red)
+    }
+    
+    @ViewBuilder
+    private func approveLimitedContent(_ symbol: String, _ allowance: String, _ isKnown: Bool) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "key.fill")
+                .font(.caption2)
+                .foregroundColor(.orange)
+            Text(i18n.intentAllowanceHint)
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundColor(.orange)
+        }
+        Text(i18n.intentAllowanceFormat(allowance, symbol))
+            .font(.system(size: 22, weight: .bold, design: .rounded))
+            .foregroundColor(isKnown ? .primary : .orange)
     }
     
     // 4. NFT 全系列授权卡片

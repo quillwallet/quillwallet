@@ -136,9 +136,9 @@ final class I18n: ObservableObject {
     var intentRealReceipt = ""
     var intentTokenContractFormat: Formater1<String>!
     // approve
-    var intentRevokeHintFormat: Formater1<String>!
-    var intentUnlimitHintFormat: Formater1<String>!
-    var intentAllowanceHintFormat: Formater1<String>!
+    var intentRevokeHint = ""
+    var intentUnlimitHint = ""
+    var intentAllowanceHint = ""
     var intentRevokeFormat: Formater1<String>!
     var intentUnlimitFormat: Formater1<String>!
     var intentAllowanceFormat: Formater2<String, String>!
@@ -463,9 +463,9 @@ final class I18n: ObservableObject {
         intentUnkownERC20 = "⚠️ Unknown Token Contract Transfer"
         intentRealReceipt = "Actual Recipient"
         intentTokenContractFormat = { "Token Contract (\($0))" }
-        intentRevokeHintFormat = { "Revoke Token Approval (\($0))" }
-        intentUnlimitHintFormat = { "⚠️ High Risk: Unlimited Approval (\($0))" }
-        intentAllowanceHintFormat = { "ERC-20 Token Approval (\($0))" }
+        intentRevokeHint = "Revoke Token Approval"
+        intentUnlimitHint = "⚠️ High Risk: Unlimited Approval"
+        intentAllowanceHint = "ERC-20 Token Approval"
         intentRevokeFormat = { "Revoke \($0) Approval" }
         intentUnlimitFormat = { "Unlimited \($0)" }
         intentAllowanceFormat = { "\($0) \($1)" }
@@ -756,9 +756,9 @@ final class I18n: ObservableObject {
         intentUnkownERC20 =  "⚠️ 未知代币合约转账"
         intentRealReceipt = "真实收款人"
         intentTokenContractFormat = { "代币合约 (\($0))" }
-        intentRevokeHintFormat = { "撤销代币授权 (\($0))" }
-        intentUnlimitHintFormat = { "⚠️ 高危：无限额度授权 (\($0))" }
-        intentAllowanceHintFormat = { "ERC-20 额度授权 (\($0))" }
+        intentRevokeHint = "撤销代币授权"
+        intentUnlimitHint = "⚠️ 高危：无限额度授权"
+        intentAllowanceHint = "ERC-20 额度授权"
         intentRevokeFormat = { "撤销 \($0) 授权" }
         intentUnlimitFormat = { "无限量 \($0)" }
         intentAllowanceFormat = { "\($0) \($1)" }
