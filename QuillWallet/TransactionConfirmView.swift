@@ -195,6 +195,7 @@ struct TransactionConfirmView: View {
                     Text(i18n.txSourceFormat(cleanDomain(request.origin), server.currentChain.name))
                         .font(.caption2)
                         .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
                 Spacer()
                 // 允许切换查看原始 JSON
@@ -608,8 +609,9 @@ struct TransactionConfirmView: View {
                             Text(String(format: i18n.txTipFormat, selectedGasOption.name, parsedTx.formattedPriorityFee))
                             Image(systemName: "pencil")
                         }
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.system(size: 10, design: .default))
                         .foregroundColor(.orange)
+                        .monospacedDigit()
                     }
                     .buttonStyle(.borderless)
                 }

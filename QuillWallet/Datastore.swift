@@ -302,7 +302,7 @@ final class DatastoreManager: ObservableObject {
     
     /// 默认网络列表（统一收敛在 DatastoreManager 内部）
     static let defaultChains: [ChainConfig] = [
-        ChainConfig(chainId: 1, name: "Ethereum Mainnet", symbol: "ETH", rpcURL: "https://eth.drpc.org"),
+        ChainConfig(chainId: 1, name: "Ethereum", symbol: "ETH", rpcURL: "https://eth.drpc.org"),
         ChainConfig(chainId: 8453, name: "Base", symbol: "ETH", rpcURL: "https://base.drpc.org"),
         ChainConfig(chainId: 42161, name: "Arbitrum One", symbol: "ETH", rpcURL: "https://arbitrum.drpc.org"),
         ChainConfig(chainId: 10, name: "OP Mainnet", symbol: "ETH", rpcURL: "https://optimism.drpc.org"),

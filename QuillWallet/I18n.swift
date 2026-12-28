@@ -444,9 +444,9 @@ final class I18n: ObservableObject {
         txChainMismatchFormat = { "Requested \($0), current is \($1)" }
         txSwitchChain = "Switch Network"
         txFrom = "From"
-        txEstimateGas = "Estimated Gas Fee"
-        txTipFormat = "%@ · Priority Fee: %@"
-        txCalldataShort = "Contract Call Data (Summary)"
+        txEstimateGas = "Network Fee"
+        txTipFormat = "%@ · Tip: %@"
+        txCalldataShort = "Contract Call Data"
         txCopyFormat = "Copy Full Content: %@"
         txFoundTokenFormat = { "New assets found: \($0)" }
         txDrawerCollapse = "Collapse"
@@ -464,7 +464,7 @@ final class I18n: ObservableObject {
         intentReceipt = "Recipient"
         intentParsing = "Parsing transaction details..."
         intentSendERC20Format = { "ERC-20 Transfer (\($0))" }
-        intentUnkownERC20 = "⚠️ Unknown Token Contract Transfer"
+        intentUnkownERC20 = "Unknown Token Contract Transfer"
         intentRealReceipt = "Actual Recipient"
         intentTokenContractFormat = { "Token Contract (\($0))" }
         intentRevokeHint = "Revoke Token Approval"
@@ -476,13 +476,13 @@ final class I18n: ObservableObject {
         intentEditAllowanceConfirm = "Edit Allowance"
         intentSpender = "Spender"
         intentApproveERC20Format = { "Approve Token (\($0))" }
-        intentNFTUnlimitHint = "🚨 High Risk: Full NFT Collection Approval"
+        intentNFTUnlimitHint = "NFT Collection Approval"
         intentNFTRevokeHint = "Revoke NFT Collection Approval"
         intentNFTUnlimit = "Approve All NFTs in Collection"
         intentNFTRevoke = "Collection Approval Revoked"
         intentNFTContract = "NFT Contract"
         intentPermit2RevokeHint = "Revoke Permit2 Approval"
-        intentPermit2UnlimitHint = "High Risk: Unlimited Permit2 Approval"
+        intentPermit2UnlimitHint = "Unlimited Permit2 Approval"
         intentPermit2LimitedHint = "Permit2 Approval"
         intentSimulationFail = "Simulation Failed: Transaction will likely revert"
         intentAssetChangesFormat = { "Estimated Asset Changes (\($0))" }
@@ -649,8 +649,8 @@ final class I18n: ObservableObject {
         signDiscloureFormat = { "View Raw Request Data (\($0))" }
         signCopied = "Copied"
         signCopyRequest = "Copy Payload"
-        signRequestSign = "Digital Signature Request"
-        signRequestConnect = "Local Connection Request"
+        signRequestSign = "Signature Request"
+        signRequestConnect = "Connection Request"
         signSignConfirm = "Sign"
         signConnectConfirm = "Connect"
     }

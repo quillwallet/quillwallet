@@ -46,7 +46,7 @@ struct UnlockWalletView: View {
             
             // 2. 密码输入表单区
             VStack(spacing: 10) {
-                SecureField(isCreatingNewVault ? i18n.lockInputPassword : i18n.lockNewPassword, text: $password)
+                SecureField(isCreatingNewVault ? i18n.lockNewPassword : i18n.lockInputPassword, text: $password)
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 230)
                     .disabled(isProcessing)

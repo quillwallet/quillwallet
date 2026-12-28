@@ -83,6 +83,7 @@ struct StandardRequestBubbleView: View {
                     Text(subtitleText)
                         .font(.caption2)
                         .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
 
                 Spacer()

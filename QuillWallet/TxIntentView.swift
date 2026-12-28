@@ -244,6 +244,8 @@ struct TxIntentView: View {
         Text(i18n.intentAllowanceFormat(allowance, symbol))
             .font(.system(size: 22, weight: .bold, design: .rounded))
             .foregroundColor(isKnown ? .primary : .orange)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
     }
     
     // 4. NFT 全系列授权卡片
@@ -253,20 +255,22 @@ struct TxIntentView: View {
         operatorContact: String?,
         isApproved: Bool
     ) -> some View {
-        cardContainer(borderColor: isApproved ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
+        cardContainer(borderColor: Color.primary.opacity(0.08)) {
             VStack(spacing: 6) {
                 HStack(spacing: 5) {
                     Image(systemName: isApproved ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
                         .font(.caption2)
-                        .foregroundColor(isApproved ? .red : .green)
+                        .foregroundColor(isApproved ? .orange : .green)
                     Text(isApproved ? i18n.intentNFTUnlimitHint : i18n.intentNFTRevokeHint)
                         .font(.caption2)
                         .fontWeight(.semibold)
-                        .foregroundColor(isApproved ? .red : .green)
+                        .foregroundColor(isApproved ? .orange : .green)
                 }
                 Text(isApproved ? i18n.intentNFTUnlimit : i18n.intentNFTRevoke)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundColor(isApproved ? .red : .green)
+                    .foregroundColor(isApproved ? .orange : .green)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .padding(.vertical, 4)
             
