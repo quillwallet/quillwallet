@@ -54,6 +54,7 @@ final class I18n: ObservableObject {
     var homeImportConfirm = ""
     
     // Network Switcher
+    var networkSwitcherTitle = ""
     var networkSwitcherSearchHint = ""
     var networkSwitcherManage = ""
     
@@ -262,7 +263,6 @@ final class I18n: ObservableObject {
     var settingThemeHint = ""
     var settingThemeSystem = ""
     var settingThemeLight = ""
-    var settingThemeWhite = ""
     var settingThemeDark = ""
     var settingThemeAccent = ""
     
@@ -397,6 +397,7 @@ final class I18n: ObservableObject {
         homeImportHint = "Import a private key to manage assets and connect to DApps"
         homeImportConfirm = "Import Account"
         
+        networkSwitcherTitle = "Select Network"
         networkSwitcherSearchHint = "Search network or Chain ID"
         networkSwitcherManage = "Manage Networks"
         
@@ -699,6 +700,7 @@ final class I18n: ObservableObject {
         homeImportHint = "导入私钥以管理资产与连接 DApp"
         homeImportConfirm = "导入账户"
         
+        networkSwitcherTitle = "切换网络"
         networkSwitcherSearchHint = "搜索网络或 Chain ID"
         networkSwitcherManage = "管理网络配置"
         

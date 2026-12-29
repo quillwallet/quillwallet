@@ -25,6 +25,17 @@ struct NetworkDropdownCard: View {
     var body: some View {
         VStack(spacing: 0) {
             
+            // Title
+            HStack {
+                Spacer()
+                Text(i18n.networkSwitcherTitle)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+                    .font(.caption2)
+                Spacer()
+            }.padding(.top, 8)
+            
             // 1. 顶部搜索框
             ThemedSearchField(
                 placeholder: i18n.networkSwitcherSearchHint,
@@ -70,8 +81,6 @@ struct NetworkDropdownCard: View {
                 }
             }) {
                 HStack(spacing: 5) {
-                    Image(systemName: "point.3.connected.trianglepath.dotted")
-                        .font(.caption2)
                     Text(i18n.networkSwitcherManage)
                         .font(.caption)
                         .fontWeight(.medium)
