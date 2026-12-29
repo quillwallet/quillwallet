@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GasFeeEditorView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @Binding var isPresented: Bool
     let gasProvider: GasFeeProvider
     let initialOption: GasFeeOption
@@ -27,7 +28,7 @@ struct GasFeeEditorView: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.3)
+            Color.black.opacity(0.35)
                 .ignoresSafeArea()
                 .transition(.opacity)
                 .onTapGesture { close() }
@@ -37,127 +38,189 @@ struct GasFeeEditorView: View {
                     Label(i18n.gasEIP1559, systemImage: "flame.fill")
                         .font(.subheadline)
                         .fontWeight(.bold)
-                        .foregroundColor(.orange)
+                        .foregroundStyle(Color.orange)
                     Spacer()
                 }
-
-                Picker("", selection: $selectedOption.animation(.easeInOut(duration: 0.2))) {
-                    ForEach(GasFeeOption.allCases) { option in
-                        Text(option.rawValue).tag(option)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-
+                
+                ThemedSegmentedPicker(
+                    options: GasFeeOption.allCases.map { ($0.rawValue, $0) },
+                    selection: Binding(
+                        get: { selectedOption },
+                        set: { newOpt in
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                selectedOption = newOpt
+                            }
+                        }
+                    )
+                )
+                
                 if selectedOption == .custom {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(i18n.gasMaxFeeHint).font(.caption).fontWeight(.medium)
+                            Text(i18n.gasMaxFeeHint)
+                                .font(.caption)
+                                .fontWeight(.medium)
+                                .foregroundStyle(theme.textPrimary)
                             Spacer()
-                            Text("Gwei").font(.caption2).foregroundColor(.secondary)
+                            Text("Gwei")
+                                .font(.caption2)
+                                .foregroundStyle(theme.textSecondary)
                         }
-                        TextField(i18n.gasMaxFeeInputHint, text: $draftMaxFee)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(.caption, design: .monospaced))
+                        ThemedTextField(
+                            placeholder: i18n.gasMaxFeeInputHint,
+                            text: $draftMaxFee,
+                            font: .system(.caption, design: .monospaced)
+                        )
                     }
-
+                    
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(i18n.gasTipHint).font(.caption).fontWeight(.medium)
+                            Text(i18n.gasTipHint)
+                                .font(.caption)
+                                .fontWeight(.medium)
+                                .foregroundStyle(theme.textPrimary)
                             Spacer()
-                            Text("Gwei").font(.caption2).foregroundColor(.secondary)
+                            Text("Gwei")
+                                .font(.caption2)
+                                .foregroundStyle(theme.textSecondary)
                         }
-                        TextField(i18n.gasTipInputHint, text: $draftPriorityFee)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(.caption, design: .monospaced))
+                        ThemedTextField(
+                            placeholder: i18n.gasTipInputHint,
+                            text: $draftPriorityFee,
+                            font: .system(.caption, design: .monospaced)
+                        )
                     }
-
+                    
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(i18n.gasLimitHint).font(.caption).fontWeight(.medium)
+                            Text(i18n.gasLimitHint)
+                                .font(.caption)
+                                .fontWeight(.medium)
+                                .foregroundStyle(theme.textPrimary)
                             Spacer()
-                            Text(i18n.gasLimitMin).font(.caption2).foregroundColor(.secondary)
+                            Text(i18n.gasLimitMin)
+                                .font(.caption2)
+                                .foregroundStyle(theme.textSecondary)
                         }
-                        TextField(i18n.gasLimitInputHint, text: $draftGasLimit)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(.caption, design: .monospaced))
+                        ThemedTextField(
+                            placeholder: i18n.gasLimitInputHint,
+                            text: $draftGasLimit,
+                            font: .system(.caption, design: .monospaced)
+                        )
                     }
                 } else {
                     VStack(spacing: 8) {
                         HStack {
-                            Text(i18n.gasIncludePriority).font(.caption).foregroundColor(.secondary)
-                            Spacer()
-                            Text(selectedOption == .fast ? 
-                                 i18n.gasFastIncludeFormat(activeTier.tier) :
-                                 i18n.gasNormalIncludeFormat(activeTier.tier))
+                            Text(i18n.gasIncludePriority)
                                 .font(.caption)
-                                .fontWeight(.medium)
-                        }
-
-                        Divider()
-
-                        HStack {
-                            Text(i18n.gasMaxFeeHint).font(.caption).foregroundColor(.secondary)
+                                .foregroundStyle(theme.textSecondary)
                             Spacer()
-                            Text(String(format: "%.4f Gwei", activeTier.maxFeeGwei ))
-                                .font(.system(.caption, design: .monospaced))
+                            Text(selectedOption == .fast ?
+                                 i18n.gasFastIncludeFormat(activeTier.tier) :
+                                    i18n.gasNormalIncludeFormat(activeTier.tier))
+                            .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(theme.textPrimary)
                         }
-
+                        
+                        Rectangle()
+                            .fill(theme.divider)
+                            .frame(height: 1)
+                        
                         HStack {
-                            Text(i18n.gasTipHint).font(.caption).foregroundColor(.secondary)
+                            Text(i18n.gasMaxFeeHint)
+                                .font(.caption)
+                                .foregroundStyle(theme.textSecondary)
+                            Spacer()
+                            Text(String(format: "%.4f Gwei", activeTier.maxFeeGwei))
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(theme.textPrimary)
+                        }
+                        
+                        HStack {
+                            Text(i18n.gasTipHint)
+                                .font(.caption)
+                                .foregroundStyle(theme.textSecondary)
                             Spacer()
                             Text(String(format: "%.4f Gwei", activeTier.priorityFeeGwei))
                                 .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(theme.textPrimary)
                         }
-
+                        
                         HStack {
-                            Text(i18n.gasLimitHint).font(.caption).foregroundColor(.secondary)
+                            Text(i18n.gasLimitHint)
+                                .font(.caption)
+                                .foregroundStyle(theme.textSecondary)
                             Spacer()
                             Text(draftGasLimit)
                                 .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(theme.textPrimary)
                         }
                     }
                     .padding(10)
-                    .background(Color.secondary.opacity(0.06))
-                    .cornerRadius(8)
+                    .background(theme.bgElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(theme.borderSubtle, lineWidth: 1)
+                    )
                 }
-
+                
                 HStack {
-                    Text(i18n.gasMAxFeeCap).font(.caption2).foregroundColor(.secondary)
+                    Text(i18n.gasMAxFeeCap)
+                        .font(.caption2)
+                        .foregroundStyle(theme.textSecondary)
                     Spacer()
-                    Text(previewMaxETH).font(.system(.caption, design: .monospaced)).fontWeight(.bold)
+                    Text(previewMaxETH)
+                        .font(.system(.caption, design: .monospaced))
+                        .fontWeight(.bold)
+                        .foregroundStyle(theme.textPrimary)
                 }
-                .padding(8)
-                .background(Color.secondary.opacity(0.08))
-                .cornerRadius(8)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(theme.bgElevated)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(theme.borderSubtle, lineWidth: 1)
+                )
 
                 if let err = errorMsg {
-                    Text(err).font(.caption2).foregroundColor(.red)
+                    Text(err)
+                        .font(.caption2)
+                        .foregroundStyle(Color.red)
                 }
 
                 HStack(spacing: 10) {
-                    Button(i18n.appCancel, action: close)
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
+                    Button(action: close) {
+                        Text(i18n.appCancel)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 32)
+                    }
+                    .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 8))
 
-                    Button(i18n.gasSaveApply, action: handleSave)
-                        .buttonStyle(.borderedProminent)
-                        .tint(.orange)
-                        .frame(maxWidth: .infinity)
+                    Button(action: handleSave) {
+                        Text(i18n.gasSaveApply)
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 32)
+                    }
+                    .buttonStyle(PrimaryButtonStyle(cornerRadius: 8))
                 }
                 .padding(.top, 2)
             }
             .padding(16)
             .frame(width: 288)
-            .background(Color(nsColor: .textBackgroundColor))
-            .cornerRadius(14)
+            .popoverCardStyle(cornerRadius: 14)
             .transition(.scale(scale: 0.7).combined(with: .opacity))
         }
         .onAppear {
             selectedOption = initialOption
             draftGasLimit = initialGasLimit > 0 ? "\(initialGasLimit)" : "21000"
-            
-            // setup draft
+
             var customRate = gasProvider.getGas(.custom)
             if customRate.priorityFeeGwei == 0 {
                 customRate = gasProvider.getGas(.normal)
@@ -168,12 +231,11 @@ struct GasFeeEditorView: View {
     }
 
     private func handleSave() {
-        // update custom
         if selectedOption == .custom {
             guard let customRate = userInputGasRate() else { return }
             gasProvider.updateCustomTier(maxFeeGwei: customRate.maxFeeGwei, maxPriorityFeeGwei: customRate.priorityFeeGwei)
         }
-        
+
         errorMsg = nil
         let maxF = activeTier.maxFeeGwei
         let prioF = activeTier.priorityFeeGwei
@@ -204,8 +266,7 @@ struct GasFeeEditorView: View {
             isPresented = false
         }
     }
-    
-    /// 校验并解析用户输入的自定义 Gas 费率
+
     private func userInputGasRate() -> GasFeeRate? {
         let cleanMax = draftMaxFee.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanPrio = draftPriorityFee.trimmingCharacters(in: .whitespacesAndNewlines)

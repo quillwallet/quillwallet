@@ -3,6 +3,7 @@ import SwiftUI
 struct NetworkManagementView: View {
     @Binding var isPresented: Bool
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var datastore = DatastoreManager.shared
 
     @State private var isShowingForm = false
@@ -28,17 +29,21 @@ struct NetworkManagementView: View {
                     existingChain: editingChain
                 )
                 .transition(.move(edge: .trailing))
+                .zIndex(2)
             } else {
                 networkListContent
                     .transition(.move(edge: .leading))
+                    .zIndex(1)
             }
         }
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
         .clipped()
     }
 
     private var networkListContent: some View {
         VStack(spacing: 0) {
-            // 1. 顶部导航栏
+            // 1. 顶部导航栏（紧凑高度）
             HStack {
                 Button(action: {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
@@ -47,15 +52,19 @@ struct NetworkManagementView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
 
                 Spacer()
 
                 Text(i18n.networkTitle)
                     .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
 
                 Spacer()
 
@@ -66,66 +75,60 @@ struct NetworkManagementView: View {
                     }
                 }) {
                     Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(.accentColor)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(theme.brandAccent)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
                 .help(i18n.networkAddCustom)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 2. 搜索栏
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                TextField(i18n.networkSearchHint, text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.caption)
-
-                if !searchText.isEmpty {
-                    Button(action: { searchText = "" }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Color.secondary.opacity(0.1))
-            .cornerRadius(8)
+            ThemedSearchField(
+                placeholder: i18n.networkSearchHint,
+                text: $searchText
+            )
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 4)
 
-            // 3. 网络列表（或空搜索状态）
+            // 3. 网络一体式分组列表（或空搜索状态）
             if filteredChains.isEmpty {
                 VStack(spacing: 8) {
                     Spacer()
                     Image(systemName: "magnifyingglass")
                         .font(.title2)
-                        .foregroundColor(.secondary.opacity(0.6))
+                        .foregroundStyle(theme.textSecondary.opacity(0.5))
                     Text(i18n.networkNotFound)
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity)
             } else {
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 8) {
-                        ForEach(filteredChains) { chain in
-                            NetworkRowView(chain: chain) {
-                                editingChain = chain
-                                withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
-                                    isShowingForm = true
+                    AdaptiveCard(padding: 4, cornerRadius: 12) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(filteredChains.enumerated()), id: \.element.chainId) { index, chain in
+                                NetworkGroupedRow(chain: chain) {
+                                    editingChain = chain
+                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                                        isShowingForm = true
+                                    }
+                                }
+
+                                if index < filteredChains.count - 1 {
+                                    Rectangle()
+                                        .fill(theme.divider)
+                                        .frame(height: 1)
+                                        .padding(.leading, 52)
+                                        .padding(.trailing, 8)
                                 }
                             }
                         }
@@ -138,11 +141,12 @@ struct NetworkManagementView: View {
     }
 }
 
-// MARK: - 单行网络配置卡片
-
-private struct NetworkRowView: View {
+// 一体式分组列表单行网络组件
+private struct NetworkGroupedRow: View {
+    @ObservedObject private var theme = ThemeManager.shared
     let chain: ChainConfig
     let onTap: () -> Void
+    @State private var isHovered = false
 
     private var cleanRPCHost: String {
         URL(string: chain.rpcURL)?.host ?? chain.rpcURL
@@ -152,52 +156,57 @@ private struct NetworkRowView: View {
         Button(action: onTap) {
             HStack(spacing: 12) {
                 Circle()
-                    .fill(Color.secondary.opacity(0.1))
-                    .frame(width: 32, height: 32)
+                    .fill(theme.brandAccent.opacity(0.14))
+                    .frame(width: 30, height: 30)
                     .overlay(
                         Image(systemName: "point.3.connected.trianglepath.dotted")
-                            .font(.caption)
-                            .foregroundColor(.accentColor)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(theme.brandAccent)
                     )
 
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(chain.name)
                             .font(.subheadline)
                             .fontWeight(.semibold)
-                            .foregroundColor(.primary)
+                            .foregroundStyle(theme.textPrimary)
 
                         Text(chain.symbol)
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .background(Color.secondary.opacity(0.12))
-                            .cornerRadius(4)
+                            .background(theme.bgElevated)
+                            .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .strokeBorder(theme.borderSubtle, lineWidth: 1)
+                            )
                     }
 
                     Text("Chain ID: \(chain.chainId) · \(cleanRPCHost)")
                         .font(.system(size: 10, design: .monospaced))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                         .lineLimit(1)
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(isHovered ? theme.textPrimary : theme.textSecondary)
             }
-            .padding(12)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(10)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isHovered ? theme.bgHover : Color.clear)
             )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.14), value: isHovered)
+        .onHover { isHovered = $0 }
     }
 }
 

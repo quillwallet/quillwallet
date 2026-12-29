@@ -3,6 +3,7 @@ import LocalAuthentication
 
 struct UnlockWalletView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var keystore = KeystoreManager.shared
     
@@ -11,92 +12,111 @@ struct UnlockWalletView: View {
     @State private var isProcessing: Bool = false
     @State private var errorMessage: String?
     
-    // 判断当前是“首次创建信封”还是“输入密码解锁”
     private var isCreatingNewVault: Bool {
         !keystore.hasInitializedVault
     }
     
+    private var isSubmitDisabled: Bool {
+        isProcessing || password.isEmpty || (isCreatingNewVault && confirmPassword.isEmpty)
+    }
+    
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 20) {
             Spacer()
             
             // 1. 顶部品牌安全图标与标题
-            VStack(spacing: 8) {
+            VStack(spacing: 10) {
                 Circle()
-                    .fill(Color.accentColor.opacity(0.12))
-                    .frame(width: 56, height: 56)
+                    .fill(theme.brandAccent.opacity(0.14))
+                    .frame(width: 58, height: 58)
+                    .overlay(
+                        Circle().strokeBorder(theme.brandAccent.opacity(0.25), lineWidth: 1)
+                    )
                     .overlay(
                         Image(systemName: isCreatingNewVault ? "shield.checkerboard" : "lock.shield.fill")
-                            .font(.system(size: 26))
-                            .foregroundColor(.accentColor)
+                            .font(.system(size: 26, weight: .medium))
+                            .foregroundStyle(theme.brandAccent)
                     )
                 
                 Text(isCreatingNewVault ? i18n.lockCreateWallet : i18n.appName)
                     .font(.title3)
                     .fontWeight(.bold)
+                    .foregroundStyle(theme.textPrimary)
                 
-                Text(isCreatingNewVault
-                     ? i18n.lockCreateHint
-                     : i18n.lockOpenHint)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
+                Text(isCreatingNewVault ? i18n.lockCreateHint : i18n.lockOpenHint)
+                    .font(.caption)
+                    .foregroundStyle(theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 28)
             }
             
             // 2. 密码输入表单区
             VStack(spacing: 10) {
-                SecureField(isCreatingNewVault ? i18n.lockNewPassword : i18n.lockInputPassword, text: $password)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 230)
-                    .disabled(isProcessing)
-                    .onSubmit {
-                        if !isCreatingNewVault { handleAction() }
-                    }
+                ThemedSecureField(
+                    placeholder: isCreatingNewVault ? i18n.lockNewPassword : i18n.lockInputPassword,
+                    text: $password
+                ) {
+                    if !isCreatingNewVault { handleAction() }
+                }
+                .frame(width: 240)
+                .disabled(isProcessing)
                 
                 if isCreatingNewVault {
-                    SecureField(i18n.lockConfirmPassword, text: $confirmPassword)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 230)
-                        .disabled(isProcessing)
-                        .onSubmit { handleAction() }
+                    ThemedSecureField(
+                        placeholder: i18n.lockConfirmPassword,
+                        text: $confirmPassword
+                    ) {
+                        handleAction()
+                    }
+                    .frame(width: 240)
+                    .disabled(isProcessing)
                 }
                 
                 if let err = errorMessage {
                     Text(err)
                         .font(.caption2)
-                        .foregroundColor(.red)
+                        .foregroundStyle(Color.red)
                         .multilineTextAlignment(.center)
-                        .frame(width: 230)
+                        .frame(width: 240)
                 }
             }
             
             // 3. 主操作按钮（创建或解锁）
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Button(action: handleAction) {
-                    if isProcessing {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text(isCreatingNewVault ? i18n.lockCreating : i18n.lockUnlocking)
+                    Group {
+                        if isProcessing {
+                            HStack(spacing: 6) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .tint(theme.primaryBtnText)
+                                Text(isCreatingNewVault ? i18n.lockCreating : i18n.lockUnlocking)
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
+                            }
+                        } else {
+                            Text(isCreatingNewVault ? i18n.lockCreateConfirm : i18n.lockUnlockConfirm)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
                         }
-                        .frame(width: 230)
-                    } else {
-                        Text(isCreatingNewVault ? i18n.lockCreateConfirm : i18n.lockUnlockConfirm)
-                            .fontWeight(.semibold)
-                            .frame(width: 230)
                     }
+                    .frame(width: 240, height: 34)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(isProcessing || password.isEmpty || (isCreatingNewVault && confirmPassword.isEmpty))
+                .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+                .disabled(isSubmitDisabled)
+                .opacity(isSubmitDisabled ? 0.45 : 1.0)
                 
-                // 仅在已初始化且系统已保存指纹密码时，显示 Touch ID 快捷入口
+                // Touch ID 快捷入口
                 if !isCreatingNewVault && hasSavedBiometricPassword {
                     Button(action: unlockWithTouchID) {
                         Label(i18n.lockUseTouchId, systemImage: "touchid")
                             .font(.caption)
+                            .fontWeight(.medium)
+                            .foregroundStyle(theme.textSecondary)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(IconHoverButtonStyle())
                     .disabled(isProcessing)
                 }
             }
@@ -104,6 +124,8 @@ struct UnlockWalletView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
     }
     
     // MARK: - 核心创建与解锁逻辑
@@ -137,13 +159,11 @@ struct UnlockWalletView: View {
                     try await keystore.unlockEnvelope(password: inputPass)
                 }
 
-                // 顺便将密码存入受 Touch ID 保护的钥匙串，方便下次按指纹秒开
                 savePasswordForTouchID(inputPass)
 
                 await MainActor.run {
                     self.password = ""
                     self.confirmPassword = ""
-                    // 通知 server 切换为已解锁状态并启动自动锁定计时器
                     self.server.isUnlocked = true
                     self.server.resetAutoLockTimer()
                 }
@@ -155,7 +175,7 @@ struct UnlockWalletView: View {
         }
     }
 
-    // MARK: - Touch ID 生物识别辅助（仅存储解锁密码，不存任何钱包私钥）
+    // MARK: - Touch ID 生物识别辅助
 
     private var hasSavedBiometricPassword: Bool {
         UserDefaults.standard.bool(forKey: "quill_biometric_enabled")

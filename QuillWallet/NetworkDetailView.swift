@@ -3,8 +3,9 @@ import SwiftUI
 struct NetworkDetailView: View {
     @Binding var isPresented: Bool
     let existingChain: ChainConfig?
-    
+
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject private var datastore = DatastoreManager.shared
 
     @State private var name: String = ""
@@ -18,21 +19,29 @@ struct NetworkDetailView: View {
 
     private var isEditing: Bool { existingChain != nil }
     private var canDelete: Bool { isEditing && datastore.chains.count > 1 }
+    private var isProbeDisabled: Bool {
+        rpcURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isProbingRPC
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            // 1. 顶部导航栏
+            // 1. 顶部导航栏（紧凑高度）
             HStack {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
 
                 Spacer()
-                Text(isEditing ? i18n.networkTitleDetail : i18n.networkTitleAdd).font(.headline)
+                Text(isEditing ? i18n.networkTitleDetail : i18n.networkTitleAdd)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
 
                 if canDelete {
@@ -40,20 +49,27 @@ struct NetworkDetailView: View {
                         showDeleteConfirm = true
                     }) {
                         Image(systemName: "trash")
-                            .font(.subheadline)
-                            .foregroundColor(.red)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Color.red)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(IconHoverButtonStyle(padding: 2))
                     .help(i18n.networkDelete)
                 } else {
-                    Text(i18n.appNavBack).hidden()
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                        Text(i18n.appNavBack)
+                    }
+                    .padding(2)
+                    .hidden()
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 2. 主体内容区
             ScrollView(showsIndicators: false) {
@@ -68,7 +84,7 @@ struct NetworkDetailView: View {
                             Spacer()
                         }
                         .font(.caption2)
-                        .foregroundColor(.red)
+                        .foregroundStyle(Color.red)
                         .padding(.horizontal, 4)
                     }
 
@@ -77,6 +93,8 @@ struct NetworkDetailView: View {
                 .padding(16)
             }
         }
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
         .onAppear {
             if let existing = existingChain {
                 name = existing.name
@@ -95,102 +113,118 @@ struct NetworkDetailView: View {
         }
     }
 
-    // - 键值分组表单卡片
+    // 键值分组表单卡片
     private var networkFormCard: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(i18n.networkNameHint)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                Spacer()
-                TextField(i18n.networkNameInputHint, text: $name)
-                    .textFieldStyle(.plain)
-                    .font(.subheadline)
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 165)
-            }
-            .padding(12)
-
-            Divider().padding(.horizontal, 12)
-
-            VStack(alignment: .leading, spacing: 8) {
+        AdaptiveCard(padding: 0, cornerRadius: 12) {
+            VStack(spacing: 0) {
                 HStack {
-                    Text(i18n.networkRPCHint)
+                    Text(i18n.networkNameHint)
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                     Spacer()
-                    Button(action: probeChainIDFromRPC) {
-                        if isProbingRPC {
-                            ProgressView()
-                                .controlSize(.small)
-                                .scaleEffect(0.75)
-                        } else {
-                            HStack(spacing: 3) {
-                                Image(systemName: "antenna.radiowaves.left.and.right")
-                                Text(i18n.networkDetectID)
-                            }
-                            .font(.caption2)
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.mini)
-                    .disabled(rpcURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isProbingRPC)
+                    TextField(i18n.networkNameInputHint, text: $name)
+                        .textFieldStyle(.plain)
+                        .font(.subheadline)
+                        .foregroundStyle(theme.textPrimary)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 165)
                 }
+                .padding(12)
 
-                TextField("https://...", text: $rpcURL)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(.caption, design: .monospaced))
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(height: 1)
+                    .padding(.horizontal, 12)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(i18n.networkRPCHint)
+                            .font(.subheadline)
+                            .foregroundStyle(theme.textSecondary)
+                        Spacer()
+                        Button(action: probeChainIDFromRPC) {
+                            Group {
+                                if isProbingRPC {
+                                    ThemedProgressView(size: 11)
+                                } else {
+                                    HStack(spacing: 3) {
+                                        Image(systemName: "antenna.radiowaves.left.and.right")
+                                        Text(i18n.networkDetectID)
+                                    }
+                                    .font(.caption2)
+                                    .fontWeight(.medium)
+                                }
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                        }
+                        .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 6))
+                        .disabled(isProbeDisabled)
+                        .opacity(isProbeDisabled ? 0.5 : 1.0)
+                    }
+
+                    ThemedTextField(
+                        placeholder: "https://...",
+                        text: $rpcURL,
+                        font: .system(.caption, design: .monospaced),
+                        useCanvasBackground: true
+                    )
+                }
+                .padding(12)
+
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(height: 1)
+                    .padding(.horizontal, 12)
+
+                HStack {
+                    Text(i18n.networkChainHint)
+                        .font(.subheadline)
+                        .foregroundStyle(theme.textSecondary)
+                    Spacer()
+                    TextField(i18n.networkChainInputHint, text: $chainIdText)
+                        .textFieldStyle(.plain)
+                        .font(.system(.subheadline, design: .monospaced))
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(isEditing ? theme.textSecondary : theme.textPrimary)
+                        .disabled(isEditing)
+                        .frame(maxWidth: 140)
+                }
+                .padding(12)
+
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(height: 1)
+                    .padding(.horizontal, 12)
+
+                HStack {
+                    Text(i18n.networkSymbolHint)
+                        .font(.subheadline)
+                        .foregroundStyle(theme.textSecondary)
+                    Spacer()
+                    TextField("ETH", text: $symbol)
+                        .textFieldStyle(.plain)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(theme.textPrimary)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 120)
+                }
+                .padding(12)
             }
-            .padding(12)
-
-            Divider().padding(.horizontal, 12)
-
-            HStack {
-                Text(i18n.networkChainHint)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                Spacer()
-                TextField(i18n.networkChainInputHint, text: $chainIdText)
-                    .textFieldStyle(.plain)
-                    .font(.system(.subheadline, design: .monospaced))
-                    .multilineTextAlignment(.trailing)
-                    .foregroundColor(isEditing ? .secondary : .primary)
-                    .disabled(isEditing)
-                    .frame(maxWidth: 140)
-            }
-            .padding(12)
-
-            Divider().padding(.horizontal, 12)
-
-            HStack {
-                Text(i18n.networkSymbolHint)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                Spacer()
-                TextField("ETH", text: $symbol)
-                    .textFieldStyle(.plain)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 120)
-            }
-            .padding(12)
         }
-        .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(8)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.08), lineWidth: 1))
     }
 
     private var saveButton: some View {
         Button(action: submitForm) {
             Text(isEditing ? i18n.networkSave : i18n.networkAdd)
+                .font(.subheadline)
+                .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .frame(height: 36)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
     }
-
     // - 内部持久化操作
 
     private func closePage() {
@@ -234,7 +268,7 @@ struct NetworkDetailView: View {
             symbol: cleanSymbol,
             rpcURL: cleanRPC
         )
-        
+
         datastore.upsertChain(config)
         closePage()
     }
@@ -287,15 +321,16 @@ struct NetworkDetailView: View {
                         }
                         return
                     }
-                    }
-                    await MainActor.run {
-                        validationError = i18n.networkUnresolvedWarn
-                    }
+                }
+                await MainActor.run {
+                    validationError = i18n.networkUnresolvedWarn
+                }
             } catch {
-                    await MainActor.run {
-                        validationError = i18n.networkConnectFailFormat(error.localizedDescription)
-                    }
+                await MainActor.run {
+                    validationError = i18n.networkConnectFailFormat(error.localizedDescription)
+                }
             }
         }
     }
 }
+

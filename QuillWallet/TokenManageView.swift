@@ -2,13 +2,13 @@ import SwiftUI
 
 struct TokenManageView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var datastore = DatastoreManager.shared
     @Binding var isPresented: Bool
-    
+
     @State private var showAddTokenPage = false
     @State private var searchText: String = ""
-    
-    /// 根据搜索关键词实时过滤代币列表（支持 Symbol、名称或合约地址）
+
     private var filteredTokens: [ERC20Token] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else {
@@ -20,32 +20,42 @@ struct TokenManageView: View {
             token.contractAddress.lowercased().contains(query)
         }
     }
-    
+
     var body: some View {
         ZStack {
+            // 底层列表常驻，从添加代币页返回时保留滚动位置
+            tokenContentView
+                .zIndex(1)
+
             if showAddTokenPage {
                 AddCustomTokenView(isPresented: $showAddTokenPage)
                     .transition(.move(edge: .trailing))
                     .zIndex(2)
             }
-            tokenContentView.zIndex(1)
         }
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
     }
-    
+
     private var tokenContentView: some View {
         VStack(spacing: 0) {
-            // 1. 统一二级页面顶部导航栏
+            // 1. 统一二级页面顶部导航栏（紧凑高度）
             HStack {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
 
                 Spacer()
-                Text(i18n.tokenManageTitle).font(.headline)
+                Text(i18n.tokenManageTitle)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
 
                 Button(action: {
@@ -54,63 +64,61 @@ struct TokenManageView: View {
                     }
                 }) {
                     Image(systemName: "plus.circle.fill")
-                        .font(.subheadline)
-                        .foregroundColor(.accentColor)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(theme.brandAccent)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
                 .help(i18n.tokenManageAdd)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
-            // 2. 紧凑搜索框（支持按代币符号、名称或合约地址实时过滤）
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                TextField(i18n.tokenManageSearchHint, text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.caption)
-
-                if !searchText.isEmpty {
-                    Button(action: { searchText = "" }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Color.secondary.opacity(0.08))
-            .cornerRadius(8)
+            // 2. 紧凑搜索框
+            ThemedSearchField(
+                placeholder: i18n.tokenManageSearchHint,
+                text: $searchText
+            )
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 4)
 
-            // 3. 已添加代币控制列表（支持一键隐藏/显示）
+            // 3. 一体式分组代币列表
             if filteredTokens.isEmpty {
                 Spacer()
                 VStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .font(.title2)
-                        .foregroundColor(.secondary.opacity(0.5))
+                        .foregroundStyle(theme.textSecondary.opacity(0.5))
                     Text(searchText.isEmpty ? "暂无代币" : "未找到匹配的代币")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 }
                 Spacer()
             } else {
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 8) {
-                        ForEach(filteredTokens) { token in
-                            TokenManageRow(token: token) { status in
-                                try? datastore.setTokenHidden(token.chainId, contractAddress: token.contractAddress, hidden: status)
+                    AdaptiveCard(padding: 4, cornerRadius: 12) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(filteredTokens.enumerated()), id: \.element.id) { index, token in
+                                TokenGroupedRow(token: token) { status in
+                                    try? datastore.setTokenHidden(
+                                        token.chainId,
+                                        contractAddress: token.contractAddress,
+                                        hidden: status
+                                    )
+                                }
+
+                                if index < filteredTokens.count - 1 {
+                                    Rectangle()
+                                        .fill(theme.divider)
+                                        .frame(height: 1)
+                                        .padding(.leading, 52)
+                                        .padding(.trailing, 8)
+                                }
                             }
                         }
                     }
@@ -121,14 +129,6 @@ struct TokenManageView: View {
         }
     }
 
-    private func toggleHidden(for token: ERC20Token) {
-        try? datastore.setTokenHidden(token.chainId, contractAddress: token.contractAddress, hidden: !token.isHidden)
-    }
-
-    private func deleteToken(_ token: ERC20Token) {
-        try? datastore.removeToken(token.chainId, contractAddress: token.contractAddress)
-    }
-
     private func closePage() {
         withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
             isPresented = false
@@ -136,36 +136,38 @@ struct TokenManageView: View {
     }
 }
 
-/// 单条代币管理行卡片（原生图标 + 右侧 Toggle 显示开关，无删除按钮）
-private struct TokenManageRow: View {
+/// 一体式分组列表单行代币组件
+private struct TokenGroupedRow: View {
+    @ObservedObject private var theme = ThemeManager.shared
     let token: ERC20Token
     let onToggleHidden: (Bool) -> Void
+    @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 10) {
-            // 1. 直接复用 displaySystemIcon 渲染类型语义图标
+            // 1. 类型语义图标（隐藏时自动弱化底色与前景色）
             Image(systemName: token.displayIcon)
-                .font(.title3)
-                .foregroundColor(token.isHidden ? .secondary : .accentColor)
-                .frame(width: 28, height: 28)
-                .background(Color.accentColor.opacity(0.12))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(token.isHidden ? theme.textSecondary : theme.brandAccent)
+                .frame(width: 30, height: 30)
+                .background(token.isHidden ? theme.bgElevated : theme.brandAccent.opacity(0.14))
                 .clipShape(Circle())
 
-            // 2. 代币符号与合约地址（原生 ETH 显示 Native 标识）
+            // 2. 代币符号与合约地址
             VStack(alignment: .leading, spacing: 2) {
                 Text(token.symbol)
                     .font(.subheadline)
                     .fontWeight(.semibold)
-                    .foregroundColor(token.isHidden ? .secondary : .primary)
+                    .foregroundStyle(token.isHidden ? theme.textSecondary : theme.textPrimary)
 
                 if token.resolvedType == .native {
                     Text("Native Asset")
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 } else {
                     Text("\(token.contractAddress.prefix(6))...\(token.contractAddress.suffix(4))")
                         .font(.system(.caption2, design: .monospaced))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 }
             }
 
@@ -183,19 +185,14 @@ private struct TokenManageRow: View {
             .labelsHidden()
             .disabled(token.type == .native)
         }
-        .padding(10)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(10)
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.08), lineWidth: 1))
-    }
-
-    private func iconColor(for type: TokenType) -> Color {
-        switch type {
-        case .native: return .indigo
-        case .stable: return .green
-        case .erc20:  return .accentColor
-        case .erc721: return .purple
-        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isHovered ? theme.bgHover : Color.clear)
+        )
+        .animation(.easeOut(duration: 0.14), value: isHovered)
+        .onHover { isHovered = $0 }
     }
 }
 

@@ -2,21 +2,21 @@ import SwiftUI
 
 struct SendTransferView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var addressBook = DatastoreManager.shared
     @Binding var isPresented: Bool
-    
-    // token selection
+
     @ObservedObject var datastore = DatastoreManager.shared
     @State private var selectedToken: ERC20Token? = nil
     @State private var isAssetPickerExpanded: Bool = false
 
-    @State private var draftRequest: PendingSignRequest? = nil // 存放构造好的待确认请求
+    @State private var draftRequest: PendingSignRequest? = nil
     @State private var searchQuery: String = ""
     @State private var selectedContact: ContactItem? = nil
     @State private var ethAmount: String = ""
     @State private var errorMessage: String?
-    
+
     private var matchedContacts: [ContactItem] {
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return [] }
@@ -24,7 +24,7 @@ struct SendTransferView: View {
             $0.name.lowercased().contains(query) || $0.address.lowercased().contains(query)
         }
     }
-    
+
     var body: some View {
         ZStack {
             if let req = draftRequest {
@@ -32,13 +32,11 @@ struct SendTransferView: View {
                     server: server,
                     request: req,
                     onCancel: {
-                        // 点击“取消/上一步”：仅关闭确认页，退回当前表单页修改金额或联系人
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
                             draftRequest = nil
                         }
                     },
-                    onComplete: { txHash in
-                        // 交易广播完成：同时关闭确认页和转账表单页，直接丝滑返回资产主页
+                    onComplete: { _ in
                         draftRequest = nil
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
                             isPresented = false
@@ -51,6 +49,8 @@ struct SendTransferView: View {
                 transferContentView.zIndex(1)
             }
         }
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
     }
     
     private var transferContentView: some View {
@@ -64,169 +64,228 @@ struct SendTransferView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
-                
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
+
                 Spacer()
-                Text(i18n.sendTitle).font(.headline)
+                Text(i18n.sendTitle)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
-                Text(i18n.appNavBack).opacity(0)
+
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                    Text(i18n.appNavBack)
+                }
+                .padding(2)
+                .hidden()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
-            
-            Divider()
-            
-            ScrollView {
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
+
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
+            ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     // 发送方卡片
-                    HStack {
-                        Text(i18n.sendFrom).font(.caption).foregroundColor(.secondary)
-                        Spacer()
-                        Text(server.shortAddress).font(.system(.caption, design: .monospaced)).fontWeight(.medium)
+                    AdaptiveCard(padding: 12, cornerRadius: 10) {
+                        HStack {
+                            Text(i18n.sendFrom)
+                                .font(.caption)
+                                .foregroundStyle(theme.textSecondary)
+                            Spacer()
+                            Text(server.shortAddress)
+                                .font(.system(.caption, design: .monospaced))
+                                .fontWeight(.medium)
+                                .foregroundStyle(theme.textPrimary)
+                        }
                     }
-                    .padding(10)
-                    .background(Color(nsColor: .controlBackgroundColor))
-                    .cornerRadius(10)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.08), lineWidth: 1))
-                    
-                    // TODO 网络选择区域
-                    
-                    // 搜索地址簿输入区
+
                     recipientSearchSection
-                   
-                    
-                    // 资产选择区域
                     assetSelectionCard
-                    
-                    // 金额与 Gas 预估区（第 3 段）
                     amountInputSection
                 }
                 .padding(16)
-            }.scrollIndicators(.hidden)
-            
-            Divider()
-            
-            // 底部发送按钮
+            }
+
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
+            // 底部下一步主按钮
             Button(action: buildDraftTransactionAndNext) {
-                HStack {
+                HStack(spacing: 6) {
                     Text(i18n.sendNext)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
                     Image(systemName: "arrow.right")
+                        .font(.system(size: 12, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)
+                .frame(height: 36)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
             .disabled(!isValidInput)
+            .opacity(isValidInput ? 1.0 : 0.45)
             .padding(16)
         }
     }
-    
+
     private var recipientSearchSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(i18n.sendToAddressHint).font(.caption).fontWeight(.medium)
-            }
+        AdaptiveCard(padding: 12, cornerRadius: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(i18n.sendToAddressHint)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.textSecondary)
 
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").font(.caption).foregroundColor(.secondary)
-                TextField(i18n.sendInputAddressHint, text: $searchQuery)
-                    .textFieldStyle(.plain)
-                    .font(.system(.caption, design: .monospaced))
-                    .onChange(of: searchQuery) { handleSearchQueryChange() }
-
-                if !searchQuery.isEmpty {
-                    Button(action: clearRecipient) {
-                        Image(systemName: "xmark.circle.fill").foregroundColor(.secondary).font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
-            .padding(8)
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(8)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(selectedContact != nil ? Color.green.opacity(0.6) : Color.primary.opacity(0.15), lineWidth: 1))
-
-            if let locked = selectedContact {
                 HStack(spacing: 6) {
-                    Image(systemName: "checkmark.seal.fill").foregroundColor(.green).font(.caption)
-                    Text(i18n.sendLockedFormat(locked.name))
-                        .font(.caption2).fontWeight(.semibold).foregroundColor(.green)
-                    Spacer()
-                    Text("\(locked.address.prefix(8))...\(locked.address.suffix(6))").font(.system(.caption2, design: .monospaced)).foregroundColor(.secondary)
-                }
-                .padding(.horizontal, 8).padding(.vertical, 5)
-                .background(Color.green.opacity(0.1)).cornerRadius(6)
-            } else if !matchedContacts.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(matchedContacts) { item in
-                        Button(action: { lockRecipient(item) }) {
-                            HStack {
-                                Text(item.name).font(.caption).fontWeight(.semibold)
-                                Spacer()
-                                Text("\(item.address.prefix(6))...\(item.address.suffix(4))").font(.system(.caption2, design: .monospaced)).foregroundColor(.secondary)
-                            }
-                            .padding(.horizontal, 10).padding(.vertical, 7).contentShape(Rectangle())
+                    Image(systemName: "magnifyingglass")
+                        .font(.caption)
+                        .foregroundStyle(theme.textSecondary)
+
+                    TextField(i18n.sendInputAddressHint, text: $searchQuery)
+                        .textFieldStyle(.plain)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(theme.textPrimary)
+                        .onChange(of: searchQuery) { handleSearchQueryChange() }
+
+                    if !searchQuery.isEmpty {
+                        Button(action: clearRecipient) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundStyle(theme.textSecondary)
+                                .font(.caption)
                         }
                         .buttonStyle(.plain)
-                        if item.id != matchedContacts.last?.id { Divider() }
                     }
                 }
-                .background(Color(nsColor: .controlBackgroundColor)).cornerRadius(8)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.12), lineWidth: 1))
-            } else if !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
-                HStack(spacing: 4) {
-                    Image(systemName: "exclamationmark.circle")
-                    Text(i18n.sendNotFound)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(theme.bgCanvas)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            selectedContact != nil ? Color.green.opacity(0.6) : theme.borderSubtle,
+                            lineWidth: 1
+                        )
+                )
+
+                if let locked = selectedContact {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .foregroundStyle(Color.green)
+                            .font(.caption)
+                        Text(i18n.sendLockedFormat(locked.name))
+                            .font(.caption2)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(Color.green)
+                        Spacer()
+                        Text("\(locked.address.prefix(8))...\(locked.address.suffix(6))")
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundStyle(theme.textSecondary)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(Color.green.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                } else if !matchedContacts.isEmpty {
+                    VStack(spacing: 0) {
+                        ForEach(matchedContacts) { item in
+                            Button(action: { lockRecipient(item) }) {
+                                HStack {
+                                    Text(item.name)
+                                        .font(.caption)
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(theme.textPrimary)
+                                    Spacer()
+                                    Text("\(item.address.prefix(6))...\(item.address.suffix(4))")
+                                        .font(.system(.caption2, design: .monospaced))
+                                        .foregroundStyle(theme.textSecondary)
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            if item.id != matchedContacts.last?.id {
+                                Rectangle()
+                                    .fill(theme.divider)
+                                    .frame(height: 1)
+                            }
+                        }
+                    }
+                    .background(theme.bgElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(theme.borderSubtle, lineWidth: 1)
+                    )
+                } else if !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.circle")
+                        Text(i18n.sendNotFound)
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(Color.orange)
+                    .padding(.top, 2)
                 }
-                .font(.caption2).foregroundColor(.orange).padding(.top, 2)
             }
         }
     }
-    
+
     private var assetSelectionCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(i18n.sendSendConfirm)
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundColor(.secondary)
+        AdaptiveCard(padding: 12, cornerRadius: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(i18n.sendSendConfirm)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.textSecondary)
 
-            VStack(spacing: 0) {
-                // 1. 顶部当前选中资产栏（点击展开/收起）
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        isAssetPickerExpanded.toggle()
-                    }
-                }) {
-                    assetMenuLabel
-                }
-                .buttonStyle(.plain)
-
-                // 2. 展开后的自定义代币选择列表
-                if isAssetPickerExpanded {
-                    Divider()
-                        .padding(.horizontal, 8)
-
-                    VStack(spacing: 2) {
-                        ForEach(datastore.visibleTokens(server.currentChain.chainId)) { token in
-                            assetOptionRow(token)
+                VStack(spacing: 0) {
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            isAssetPickerExpanded.toggle()
                         }
+                    }) {
+                        assetMenuLabel
                     }
-                    .padding(6)
+                    .buttonStyle(.plain)
+
+                    if isAssetPickerExpanded {
+                        Rectangle()
+                            .fill(theme.divider)
+                            .frame(height: 1)
+                            .padding(.horizontal, 8)
+
+                        VStack(spacing: 3) {
+                            ForEach(datastore.visibleTokens(server.currentChain.chainId)) { token in
+                                assetOptionRow(token)
+                            }
+                        }
+                        .padding(6)
+                    }
                 }
+                .background(theme.bgElevated)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(
+                            isAssetPickerExpanded ? theme.brandAccent.opacity(0.5) : theme.borderSubtle,
+                            lineWidth: 1
+                        )
+                )
             }
-            .background(Color.secondary.opacity(0.06))
-            .cornerRadius(8)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(isAssetPickerExpanded ? Color.accentColor.opacity(0.4) : Color.clear, lineWidth: 1)
-            )
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor))
     }
 
     @ViewBuilder
@@ -240,18 +299,20 @@ struct SendTransferView: View {
         }) {
             HStack(spacing: 10) {
                 Image(systemName: token.displayIcon)
-                    .font(.subheadline)
-                    .foregroundColor(.accentColor)
-                    .frame(width: 20)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(theme.brandAccent)
+                    .frame(width: 24, height: 24)
+                    .background(theme.brandAccent.opacity(0.14))
+                    .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(token.symbol)
                         .font(.caption)
                         .fontWeight(.semibold)
-                        .foregroundColor(.primary)
+                        .foregroundStyle(theme.textPrimary)
                     Text(token.name)
                         .font(.system(size: 10))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 }
 
                 Spacer()
@@ -259,67 +320,77 @@ struct SendTransferView: View {
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.caption)
-                        .foregroundColor(.accentColor)
+                        .foregroundStyle(theme.brandAccent)
                 }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
-            .cornerRadius(6)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(isSelected ? theme.brandAccent.opacity(0.12) : Color.clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
-    
+
     @ViewBuilder
     private var assetMenuLabel: some View {
         HStack(spacing: 10) {
             if let token = selectedToken {
                 Image(systemName: token.displayIcon)
-                    .font(.body)
-                    .foregroundColor(.accentColor)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(theme.brandAccent)
+                    .frame(width: 26, height: 26)
+                    .background(theme.brandAccent.opacity(0.14))
+                    .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(token.symbol)
                         .font(.subheadline)
                         .fontWeight(.semibold)
-                        .foregroundColor(.primary)
+                        .foregroundStyle(theme.textPrimary)
                     Text(token.name)
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 }
             } else {
                 Text(i18n.sendAssetSelectHint)
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
             }
 
             Spacer()
 
             Image(systemName: "chevron.up.chevron.down")
                 .font(.caption2)
-                .foregroundColor(.secondary)
+                .foregroundStyle(theme.textSecondary)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(Color.secondary.opacity(0.06))
-        .cornerRadius(8)
         .contentShape(Rectangle())
     }
 
-
     private var amountInputSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(i18n.sendAssetAmountHint).font(.caption).fontWeight(.medium)
-                TextField(i18n.sendInputAmountHint, text: $ethAmount)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(.body, design: .monospaced))
-                    .onChange(of: ethAmount) { }
-            }
-            
-            if let err = errorMessage {
-                Text(err).font(.caption).foregroundColor(.red)
+        AdaptiveCard(padding: 12, cornerRadius: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(i18n.sendAssetAmountHint)
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.textSecondary)
+
+                ThemedTextField(
+                    placeholder: i18n.sendInputAmountHint,
+                    text: $ethAmount,
+                    font: .system(.body, design: .monospaced),
+                    useCanvasBackground: true
+                )
+
+                if let err = errorMessage {
+                    Text(err)
+                        .font(.caption2)
+                        .foregroundStyle(Color.red)
+                }
             }
         }
     }
@@ -328,7 +399,6 @@ struct SendTransferView: View {
 extension SendTransferView {
     private func handleSearchQueryChange() {
         let clean = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
-        // 1. 如果已经锁定了某人，且当前文本框显示的正是该联系人的完整地址，则保持锁定
         if let locked = selectedContact, clean.lowercased() == locked.address.lowercased() {
             return
         }
@@ -351,7 +421,9 @@ extension SendTransferView {
     }
 
     private var isValidInput: Bool {
-        guard selectedContact != nil, let val = Double(ethAmount), val > 0 else { return false }
+        guard selectedContact != nil,
+              selectedToken != nil,
+              let val = Double(ethAmount), val > 0 else { return false }
         return true
     }
 
@@ -360,32 +432,27 @@ extension SendTransferView {
         return "0x" + String(UInt64(ethVal * 1e18), radix: 16)
     }
 
-    /// 高精度十进制金额转十六进制最小单位字符串（支持 6 位、18 位等任意 decimals）
     private func amountToHexUnits(_ amountStr: String, decimals: Int) -> String? {
         let clean = amountStr.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let decVal = Decimal(string: clean), decVal > 0 else { return nil }
 
-        // 计算 decVal * 10^decimals 并取整
         var scaled = decVal * pow(10, decimals)
         var rounded = Decimal()
         NSDecimalRound(&rounded, &scaled, 0, .plain)
 
-        // 转换为 UInt64（日常转账金额均在 UInt64 范围内；若需支持超大额可改用 BigInt/NSDecimalNumber 循环除 16）
         let uintVal = NSDecimalNumber(decimal: rounded).uint64Value
         guard uintVal > 0 else { return nil }
         return String(uintVal, radix: 16)
     }
 
-    /// 构造标准 ERC-20 transfer(address to, uint256 value) 的 68 字节 calldata
     private func encodeERC20TransferData(toAddress: String, amountHexNoPrefix: String) -> String {
-        let methodID = "0xa9059cbb" // keccak256("transfer(address,uint256)") 前 4 字节
+        let methodID = "0xa9059cbb"
         let cleanTo = toAddress.lowercased().replacingOccurrences(of: "0x", with: "")
         let paddedTo = String(repeating: "0", count: max(0, 64 - cleanTo.count)) + cleanTo
         let paddedAmount = String(repeating: "0", count: max(0, 64 - amountHexNoPrefix.count)) + amountHexNoPrefix
         return methodID + paddedTo + paddedAmount
     }
 
-    /// 构造交易协议（自动区分原生 ETH 转账与 ERC-20 合约调用）并拉起确认页
     private func buildDraftTransactionAndNext() {
         guard let recipient = selectedContact,
               let token = selectedToken,
@@ -397,12 +464,10 @@ extension SendTransferView {
         ]
 
         if token.resolvedType == .native {
-            // 原生 ETH 转账：直接发给收款人，value 为金额，data 为空
             txDict["to"] = recipient.address
             txDict["value"] = "0x" + hexNoPrefix
             txDict["data"] = "0x"
         } else {
-            // ERC-20 代币转账：发给代币合约地址，value 为 0，data 为 ABI 编码的 transfer 调用
             txDict["to"] = token.contractAddress
             txDict["value"] = "0x0"
             txDict["data"] = encodeERC20TransferData(toAddress: recipient.address, amountHexNoPrefix: hexNoPrefix)
@@ -422,4 +487,3 @@ extension SendTransferView {
         }
     }
 }
-

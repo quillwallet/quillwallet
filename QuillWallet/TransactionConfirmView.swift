@@ -1,60 +1,47 @@
 import SwiftUI
 
-// ============================================================================
-// 2. 专属高安全交易确认页面（模拟物理硬件钱包核对屏幕）
-// ============================================================================
 struct TransactionConfirmView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var server: WalletWSServer
     @ObservedObject var datastore = DatastoreManager.shared
     let request: PendingSignRequest
-    
-    // raw tx copy
+
     @State private var showRawJSON = false
     @State private var isRawJSONCopied: Bool = false
-    
-    // callback methods
-    var onCancel: (() -> Void)? = nil     // 本地转账点“返回/取消”时的回调
+
+    var onCancel: (() -> Void)? = nil
     var onComplete: ((_ txHash: String) -> Void)? = nil
 
-    // main state
-    @State private var isEstimatingGas = true // 默认打开页面时处于正在估算状态
+    @State private var isEstimatingGas = true
     @State private var isSending = false
     @State private var errorMessage: String?
-    
-    // simulate state
+
     @State private var txIntent: TxIntent? = nil
     @State private var simulationResult = TxSimulationResult(state: .idle)
     @State private var discoveredTokens: [ERC20Token] = []
-    
-    // fee edit
+
     @State private var gasProvider = GasFeeProvider()
     @State private var selectedGasOption: GasFeeOption = .normal
     @State private var editableRawParams: String = ""
     @State private var showGasEditor: Bool = false
-    
-    // allowance edit
     @State private var showAllowanceEditor: Bool = false
 
-    // 解析后的结构化交易字段
     private var parsedTx: ParsedEthTransaction {
         let source = editableRawParams.isEmpty ? request.rawParams : editableRawParams
-            return ParsedEthTransaction.from(rawParamsJSON: source)
+        return ParsedEthTransaction.from(rawParamsJSON: source)
     }
-    
-    // 1. 推荐在 TransactionConfirmView 中定义一个统一的计算属性：
+
     private var currentRawParams: String {
         editableRawParams.isEmpty ? request.rawParams : editableRawParams
     }
-    
-    // 校验交易目标链是否与钱包当前激活链一致
+
     private var isChainMismatched: Bool {
         parsedTx.chainId != datastore.currentChain.chainId
     }
-    
-    // Tx real network
+
     private var txChainName: String {
-        if let chain =  datastore.getChain(Int(parsedTx.chainId)) {
+        if let chain = datastore.getChain(Int(parsedTx.chainId)) {
             return chain.name
         } else {
             return i18n.txUnkownChainFormat(Int(parsedTx.chainId))
@@ -68,16 +55,12 @@ struct TransactionConfirmView: View {
                     isPresented: $showGasEditor, gasProvider: gasProvider, initialOption: selectedGasOption, initialGasLimit: parsedTx.gasLimit
                 ) { option, maxFeeGwei, priorityFeeGwei, gasLimit in
                     selectedGasOption = option
-                    
-                    //update raw json
                     updateTxGasInJSON(maxFeeGwei: maxFeeGwei, priorityFeeGwei: priorityFeeGwei, gasLimit: gasLimit)
-                    
-                    // save to disc
                     datastore.saveGasPreference(
-                        Int(parsedTx.chainId), 
+                        Int(parsedTx.chainId),
                         tier: option.rawValue,
-                        maxFeeGwei: option == .custom ? maxFeeGwei: nil,
-                        maxPriorityGwei: option == .custom ? priorityFeeGwei: nil
+                        maxFeeGwei: option == .custom ? maxFeeGwei : nil,
+                        maxPriorityGwei: option == .custom ? priorityFeeGwei : nil
                     )
                 }
                 .zIndex(10)
@@ -98,7 +81,8 @@ struct TransactionConfirmView: View {
             }
             signContentView.zIndex(1)
         }
-        // 执行仿真
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
         .task(id: "\(request.id)_\(datastore.currentChain.chainId)") {
             guard !isChainMismatched else {
                 simulationResult = TxSimulationResult(state: .idle)
@@ -109,21 +93,17 @@ struct TransactionConfirmView: View {
                   let tx = arr.first else {
                 return
             }
-            
-            // get gas preference
+
             if let preference = datastore.getGasPreference(Int(parsedTx.chainId)) {
                 self.selectedGasOption = GasFeeOption.fromKey(preference.selectedTier ?? "normal")
             }
-            
-            // intent
+
             let intent = await TxIntentInterpreter.interpret(tx: parsedTx, rpcURL: server.currentChain.rpcURL)
             self.txIntent = intent
-            
-            // set false at last when all is ok.
+
             isEstimatingGas = true
             let chainId = Int(parsedTx.chainId)
-            
-            // do simulate
+
             simulationResult.state = .loading
             simulationResult = await TxIntentInterpreter.simulateContractCall(
                 from: server.walletAddress,
@@ -133,24 +113,20 @@ struct TransactionConfirmView: View {
                 chainId: Int(parsedTx.chainId),
                 rpcURL: server.currentChain.rpcURL
             )
-            
-            // evm error
+
             if simulationResult.state == .reverted {
                 errorMessage = simulationResult.revertReason ?? i18n.txSimulateRevert
                 return
             }
-            // network / rpc error
             if simulationResult.state == .failure {
                 errorMessage = simulationResult.errorMessage ?? i18n.txSimulateFailure
                 return
             }
-            
-            // extract unverified tokens
+
             self.discoveredTokens = collectUnverifiedTokens(
                 intent: intent, chainId: chainId, changes: simulationResult.changes
             )
-            
-            // fetch gas fee
+
             do {
                 try await gasProvider.fetch(chainId, rpcURL: datastore.currentChain.rpcURL)
             } catch {
@@ -158,14 +134,12 @@ struct TransactionConfirmView: View {
                 errorMessage = error.localizedDescription
                 return
             }
-            
-            // all is ok
+
             let gasTier = gasProvider.getGas(selectedGasOption)
             let maxFeePerGas = gasTier.maxFeeGwei
             let maxPriorityFeePerGas = gasTier.priorityFeeGwei
             let gasLimit = simulationResult.gasUsed
-            
-            // update raw json & stop estimating
+
             updateTxGasInJSON(maxFeeGwei: maxFeePerGas, priorityFeeGwei: maxPriorityFeePerGas, gasLimit: gasLimit)
             isEstimatingGas = false
         }
@@ -181,79 +155,84 @@ struct TransactionConfirmView: View {
             }
         }
     }
-        
+    
+    private var isConfirmDisabled: Bool {
+        isChainMismatched || isSending || isEstimatingGas
+    }
+
     private var signContentView: some View {
         VStack(spacing: 0) {
-            // 1. 顶部高安全警戒栏
+            // 1. 顶部安全核对栏
             HStack(spacing: 8) {
                 Image(systemName: "arrow.up.right.circle.fill")
-                    .foregroundColor(.primary)
+                    .font(.system(size: 16))
+                    .foregroundStyle(theme.brandAccent)
+
                 VStack(alignment: .leading, spacing: 1) {
                     Text(i18n.txPageTitle)
                         .font(.subheadline)
                         .fontWeight(.bold)
+                        .foregroundStyle(theme.textPrimary)
                     Text(i18n.txSourceFormat(cleanDomain(request.origin), server.currentChain.name))
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                         .lineLimit(1)
                 }
+
                 Spacer()
-                // 允许切换查看原始 JSON
-                Button(showRawJSON ? i18n.txCardView : i18n.txShowRawJson) {
+
+                Button(action: {
                     withAnimation(.easeInOut(duration: 0.15)) {
                         showRawJSON.toggle()
                     }
+                }) {
+                    Text(showRawJSON ? i18n.txCardView : i18n.txShowRawJson)
+                        .font(.caption2)
+                        .fontWeight(.medium)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
                 }
-                .font(.caption2)
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
+                .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 7))
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.12))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 2. 核心交易详情核对区
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 if showRawJSON {
-                    VStack(alignment: .leading, spacing: 6) {
-                        rawJsonCopyCard
+                    AdaptiveCard(padding: 12, cornerRadius: 10) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            rawJsonCopyCard
+                        }
                     }
-                    .padding(10)
-                    .background(Color.secondary.opacity(0.06))
-                    .cornerRadius(8)
+                    .padding(16)
                 } else {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 12) {
                         if isChainMismatched {
                             chainMismatchBanner
                         }
-                        
-                        // A. 资金变动醒目卡片
+
                         TxIntentView(
                             intent: txIntent,
                             simulationResult: simulationResult,
                             onEditAllowance: {
-                                 withAnimation(.easeInOut(duration: 0.15)) {
-                                     showAllowanceEditor = true
-                                 }
+                                withAnimation(.easeInOut(duration: 0.15)) {
+                                    showAllowanceEditor = true
+                                }
                             }
                         )
-                        
-                        // A.B Show unverified tokens
-                        DiscoveredTokensDrawer(
-                            tokens: discoveredTokens
-                        )
-                        
-                        // Show Tx real Network
-                        VStack(spacing: 10) {
+
+                        DiscoveredTokensDrawer(tokens: discoveredTokens)
+
+                        AdaptiveCard(padding: 12, cornerRadius: 10) {
                             DetailRowView(title: i18n.txNetwork, value: txChainName, isMonospaced: true)
                         }
-                        .padding(12)
-                        .background(Color.secondary.opacity(0.05))
-                        .cornerRadius(10)
 
-                        // B. 关键地址与费用核对明细表
                         txDetailSection
                     }
                     .padding(16)
@@ -262,68 +241,76 @@ struct TransactionConfirmView: View {
                 if let err = errorMessage {
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "xmark.octagon.fill")
-                            .foregroundColor(.red)
+                            .foregroundStyle(Color.red)
                         Text(err)
                             .font(.caption)
-                            .foregroundColor(.red)
+                            .foregroundStyle(Color.red)
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
                 }
-            }.scrollIndicators(.hidden)
+            }
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
-            // 3. 底部明确双按钮操作栏（防误触设计）
+            // 3. 底部双按钮操作栏
             HStack(spacing: 12) {
-                Button(i18n.txRejectConfirm) {
-                    handleReject()
+                Button(action: handleReject) {
+                    Text(i18n.txRejectConfirm)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
                 }
-                .frame(maxWidth: .infinity)
-                .controlSize(.large)
+                .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 9))
                 .disabled(isSending)
 
                 Button(action: signAndBroadcast) {
-                    if isSending {
-                        HStack(spacing: 6) {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text(i18n.txSummitting)
+                    Group {
+                        if isSending {
+                            HStack(spacing: 6) {
+                                ThemedProgressView(size: 13, color: theme.primaryBtnText)
+                                Text(i18n.txSummitting)
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
+                            }
+                        } else if isEstimatingGas {
+                            HStack(spacing: 6) {
+                                ThemedProgressView(size: 13, color: theme.primaryBtnText)
+                                Text(i18n.txEstimating)
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
+                            }
+                        } else {
+                            Label(i18n.txSummitConfirm, systemImage: "paperplane.fill")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
                         }
-                        .frame(maxWidth: .infinity)
-                    } else if isEstimatingGas {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text(i18n.txEstimating)
-                        }
-                        .frame(maxWidth: .infinity)
-                    } else {
-                        Label(i18n.txSummitConfirm, systemImage: "paperplane.fill")
-                            .frame(maxWidth: .infinity)
                     }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 36)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.accentColor) // 使用醒目的琥珀橙色区分普通连接操作
-                .controlSize(.large)
-                .disabled(isChainMismatched || isSending || isEstimatingGas)
+                .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+                .disabled(isConfirmDisabled)
+                .opacity(isConfirmDisabled ? 0.45 : 1.0)
             }
             .padding(16)
         }
     }
-    
-    // 独立的收集与去重方法：
-    private func collectUnverifiedTokens(intent: TxIntent, chainId: Int, changes: [FormattedAssetChange] ) -> [ERC20Token] {
+
+    private func collectUnverifiedTokens(intent: TxIntent, chainId: Int, changes: [FormattedAssetChange]) -> [ERC20Token] {
         var unverifiedTokens = extractUnverifiedTokensFromChanges(chainId: chainId, from: changes)
         if let token = extractUnverifiedTokenFromContract(chainId: chainId, from: intent),
            !unverifiedTokens.contains(where: {
-            $0.contractAddress.lowercased() == token.contractAddress.lowercased()
-        }) {
+               $0.contractAddress.lowercased() == token.contractAddress.lowercased()
+           }) {
             unverifiedTokens.append(token)
         }
         return unverifiedTokens
     }
-    
-    // from intent
+
     private func extractUnverifiedTokenFromContract(chainId: Int, from intent: TxIntent) -> ERC20Token? {
         switch intent {
         case .erc20Transfer(let contract, let symbol, let name, let type, let decimals, _, _, _, let isKnown) where !isKnown && symbol != "UNKNOWN":
@@ -335,7 +322,6 @@ struct TransactionConfirmView: View {
         }
     }
 
-    // from changes
     private func extractUnverifiedTokensFromChanges(chainId: Int, from changes: [FormattedAssetChange]) -> [ERC20Token] {
         var seen = Set<String>()
         var extracted: [ERC20Token] = []
@@ -363,15 +349,15 @@ struct TransactionConfirmView: View {
         }
         return extracted
     }
-    
+
     private func handleReject() {
         onCancel?()
     }
-    
+
     private func handleComplete(txHash: String) {
         onComplete?(txHash)
     }
-    
+
     private func updateTxGasInJSON(maxFeeGwei: Double, priorityFeeGwei: Double, gasLimit: UInt64) {
         let source = editableRawParams.isEmpty ? request.rawParams : editableRawParams
         guard let data = source.data(using: .utf8),
@@ -390,27 +376,23 @@ struct TransactionConfirmView: View {
             editableRawParams = updatedStr
         }
     }
-    
-    /// 修改 ERC-20 approve 的授权额度并同步更新 editableRawParams
+
     private func updateERC20Allowance(newAmountStr: String, decimals: Int) {
         let clean = newAmountStr.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let decVal = Decimal(string: clean), decVal >= 0 else { return }
 
-        // 1. 将十进制金额按 decimals 换算为整数并转为 64 位补零十六进制
         var scaled = decVal * pow(10, decimals)
         var rounded = Decimal()
         NSDecimalRound(&rounded, &scaled, 0, .plain)
 
         let hexAmount = decimalTo64Hex(rounded)
 
-        // 2. 从 currentRawParams 中提取原始交易字典，替换 data 的后 64 位
         guard let jsonData = currentRawParams.data(using: .utf8),
               var txArray = try? JSONSerialization.jsonObject(with: jsonData) as? [[String: Any]],
               var txDict = txArray.first,
               let oldData = (txDict["data"] as? String)?.lowercased(),
               oldData.hasPrefix("0x095ea7b3"), oldData.count == 138 else { return }
 
-        // 保留 "0x095ea7b3" (10字符) + spender (64字符) = 前 74 个字符
         let prefix74 = String(oldData.prefix(74))
         txDict["data"] = prefix74 + hexAmount
         txArray[0] = txDict
@@ -420,8 +402,7 @@ struct TransactionConfirmView: View {
             self.editableRawParams = updatedJSON
         }
     }
-    
-    /// 将任意大小的正整数 Decimal 转换为 64 位左侧补零十六进制字符串（支持超大额，不溢出）
+
     private func decimalTo64Hex(_ value: Decimal) -> String {
         var current = value
         var hexChars: [Character] = []
@@ -479,14 +460,13 @@ struct TransactionConfirmView: View {
     private func cleanDomain(_ origin: String) -> String {
         origin.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
     }
-    
+
     @ViewBuilder
     private var rawJsonCopyCard: some View {
-        // 顶部小标题栏 + 一键复制按钮
         HStack {
             Text("JSON Payload")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundColor(.secondary)
+                .foregroundStyle(theme.textSecondary)
 
             Spacer()
 
@@ -503,45 +483,46 @@ struct TransactionConfirmView: View {
                     Image(systemName: isRawJSONCopied ? "checkmark" : "doc.on.doc")
                 }
                 .font(.system(size: 10, weight: .medium))
-                .foregroundColor(isRawJSONCopied ? .green : .secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Color.secondary.opacity(0.1))
-                .cornerRadius(4)
+                .foregroundStyle(isRawJSONCopied ? Color.green : theme.textSecondary)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 5))
         }
 
-        // 原始 JSON 文本展示区
+        Rectangle()
+            .fill(theme.divider)
+            .frame(height: 1)
+
         Text(currentRawParams)
             .font(.system(size: 10, design: .monospaced))
-            .foregroundColor(.secondary)
-            .textSelection(.enabled) // 顺手开启鼠标局部划词选中复制
+            .foregroundStyle(theme.textSecondary)
+            .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
-    
+
     @ViewBuilder
     private var chainMismatchBanner: some View {
         let targetChain = datastore.chains.first { $0.chainId == parsedTx.chainId }
         let isKnownChain = (targetChain != nil)
-        let themeColor: Color = isKnownChain ? .orange : .red
+        let warnColor: Color = isKnownChain ? .orange : .red
 
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Label(i18n.txChainMismatchWarn, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .fontWeight(.semibold)
-                    .foregroundColor(themeColor)
+                    .foregroundStyle(warnColor)
 
                 if let target = targetChain {
                     Text(i18n.txChainMismatchFormat(target.name, datastore.currentChain.name))
                         .font(.system(size: 10))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                         .lineLimit(2)
                 } else {
                     Text(i18n.txUnkownChainFormat(Int(parsedTx.chainId)))
                         .font(.system(size: 10))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                         .lineLimit(2)
                 }
             }
@@ -556,8 +537,8 @@ struct TransactionConfirmView: View {
                 }) {
                     Text(i18n.txSwitchChain)
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 8)
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 9)
                         .padding(.vertical, 5)
                         .background(Color.orange)
                         .clipShape(Capsule())
@@ -566,78 +547,84 @@ struct TransactionConfirmView: View {
             }
         }
         .padding(10)
-        .background(themeColor.opacity(0.1))
-        .cornerRadius(10)
+        .background(warnColor.opacity(0.12))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(themeColor.opacity(0.35), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(warnColor.opacity(0.35), lineWidth: 1)
         )
     }
-    
+
     @ViewBuilder
     private var txDetailSection: some View {
-        VStack(spacing: 10) {
-            DetailRowView(title: i18n.txFrom, value: server.shortAddress, isMonospaced: true)
-            Divider()
-            
-            HStack {
-                Text(i18n.txEstimateGas)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Spacer()
-                
-                VStack(alignment: .trailing, spacing: 2) {
-                    
-                    if simulationResult.state == .reverted {
-                        Text(i18n.txSimulateRevert)
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundColor(.red)
-                    } else if simulationResult.state == .failure || errorMessage != nil && parsedTx.gasLimit == 0 {
-                        Text(i18n.txSimulateFailure)
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundColor(.red)
-                    } else {
-                        Text(parsedTx.estimatedMaxFeeETH)
-                            .font(.system(.caption, design: .monospaced))
-                            .fontWeight(.medium)
-                    }
+        AdaptiveCard(padding: 12, cornerRadius: 10) {
+            VStack(spacing: 10) {
+                DetailRowView(title: i18n.txFrom, value: server.shortAddress, isMonospaced: true)
 
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.2)) { showGasEditor = true }
-                    }) {
-                        HStack(spacing: 3) {
-                            Text(String(format: i18n.txTipFormat, selectedGasOption.name, parsedTx.formattedPriorityFee))
-                            Image(systemName: "pencil")
-                        }
-                        .font(.system(size: 10, design: .default))
-                        .foregroundColor(.orange)
-                        .monospacedDigit()
-                    }
-                    .buttonStyle(.borderless)
-                }
-            }
-            
-            if parsedTx.isContractCall {
-                Divider()
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(i18n.txCalldataShort)
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(height: 1)
+
+                HStack {
+                    Text(i18n.txEstimateGas)
                         .font(.caption)
-                        .foregroundColor(.secondary)
-                    Text(parsedTx.dataPreview)
-                        .font(.system(.caption2, design: .monospaced))
-                        .foregroundColor(.secondary)
-                        .lineLimit(2)
+                        .foregroundStyle(theme.textSecondary)
+                    Spacer()
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        if simulationResult.state == .reverted {
+                            Text(i18n.txSimulateRevert)
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(Color.red)
+                        } else if simulationResult.state == .failure || (errorMessage != nil && parsedTx.gasLimit == 0) {
+                            Text(i18n.txSimulateFailure)
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(Color.red)
+                        } else {
+                            Text(parsedTx.estimatedMaxFeeETH)
+                                .font(.system(.caption, design: .monospaced))
+                                .fontWeight(.medium)
+                                .foregroundStyle(theme.textPrimary)
+                        }
+
+                        Button(action: {
+                            withAnimation(.easeInOut(duration: 0.2)) { showGasEditor = true }
+                        }) {
+                            HStack(spacing: 3) {
+                                Text(String(format: i18n.txTipFormat, selectedGasOption.name, parsedTx.formattedPriorityFee))
+                                Image(systemName: "pencil")
+                            }
+                            .font(.system(size: 10, design: .default))
+                            .foregroundStyle(Color.orange)
+                            .monospacedDigit()
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if parsedTx.isContractCall {
+                    Rectangle()
+                        .fill(theme.divider)
+                        .frame(height: 1)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(i18n.txCalldataShort)
+                            .font(.caption)
+                            .foregroundStyle(theme.textSecondary)
+                        Text(parsedTx.dataPreview)
+                            .font(.system(.caption2, design: .monospaced))
+                            .foregroundStyle(theme.textSecondary)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
-        .padding(12)
-        .background(Color.secondary.opacity(0.05))
-        .cornerRadius(10)
     }
 }
 
 struct DetailRowView: View {
+    @ObservedObject private var theme = ThemeManager.shared
     let title: String
     let value: String
     var fullCopyValue: String? = nil
@@ -649,21 +636,22 @@ struct DetailRowView: View {
         HStack {
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(theme.textSecondary)
 
             Spacer()
 
             Text(value)
                 .font(isMonospaced ? .system(.caption, design: .monospaced) : .caption)
                 .fontWeight(.medium)
+                .foregroundStyle(theme.textPrimary)
 
             if let copyVal = fullCopyValue {
                 Button(action: { copyToClipboard(copyVal) }) {
                     Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
                         .font(.caption2)
-                        .foregroundColor(isCopied ? .green : .secondary)
+                        .foregroundStyle(isCopied ? Color.green : theme.textSecondary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
                 .help(String(format: I18n.shared.txCopyFormat, copyVal))
             }
         }
@@ -680,27 +668,30 @@ struct DetailRowView: View {
 }
 
 struct DiscoveredTokensDrawer: View {
+    @ObservedObject private var theme = ThemeManager.shared
     let tokens: [ERC20Token]
     @State private var isExpanded: Bool = false
 
     var body: some View {
         if !tokens.isEmpty {
-            VStack(spacing: 0) {
-                headerButton
+            AdaptiveCard(padding: 0, cornerRadius: 12) {
+                VStack(spacing: 0) {
+                    headerButton
 
-                if isExpanded {
-                    Divider()
-                    VStack(spacing: 10) {
-                        ForEach(tokens) { token in
-                            DiscoveredTokenRow(token: token)
+                    if isExpanded {
+                        Rectangle()
+                            .fill(theme.divider)
+                            .frame(height: 1)
+
+                        VStack(spacing: 8) {
+                            ForEach(tokens) { token in
+                                DiscoveredTokenRow(token: token)
+                            }
                         }
+                        .padding(12)
                     }
-                    .padding(12)
                 }
             }
-            .background(Color(nsColor: .controlBackgroundColor))
-            .cornerRadius(12)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
         }
     }
 
@@ -713,18 +704,18 @@ struct DiscoveredTokensDrawer: View {
             HStack(spacing: 6) {
                 Image(systemName: "sparkles.rectangle.stack")
                     .font(.caption)
-                    .foregroundColor(.accentColor)
+                    .foregroundStyle(theme.brandAccent)
                 Text(I18n.shared.txFoundTokenFormat(tokens.count))
                     .font(.caption)
                     .fontWeight(.medium)
-                    .foregroundColor(.primary)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
                 Text(isExpanded ? I18n.shared.txDrawerCollapse : I18n.shared.txDrawerExpand)
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -735,6 +726,7 @@ struct DiscoveredTokensDrawer: View {
 }
 
 private struct DiscoveredTokenRow: View {
+    @ObservedObject private var theme = ThemeManager.shared
     let token: ERC20Token
     @ObservedObject var datastore = DatastoreManager.shared
 
@@ -753,23 +745,24 @@ private struct DiscoveredTokenRow: View {
                     Text(token.symbol)
                         .font(.caption)
                         .fontWeight(.bold)
+                        .foregroundStyle(theme.textPrimary)
                     Text(isNFT ? "NFT" : "ERC-20")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(isNFT ? .purple : .secondary)
+                        .foregroundStyle(isNFT ? Color.purple : theme.textSecondary)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
-                        .background((isNFT ? Color.purple : Color.secondary).opacity(0.12))
-                        .cornerRadius(4)
+                        .background((isNFT ? Color.purple : theme.textSecondary).opacity(0.14))
+                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                 }
 
                 Text(I18n.shared.txTokenInfoFormat(token.name, token.decimals))
                     .font(.system(size: 10))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                     .lineLimit(1)
 
                 Text(token.contractAddress)
                     .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
@@ -785,25 +778,36 @@ private struct DiscoveredTokenRow: View {
                     Text(alreadyAdded ? I18n.shared.txAlreadyAdd : I18n.shared.txAddWhitelists)
                 }
                 .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(alreadyAdded ? theme.textSecondary : theme.textPrimary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 6))
             .disabled(alreadyAdded)
+            .opacity(alreadyAdded ? 0.6 : 1.0)
         }
         .padding(10)
-        .background(Color.secondary.opacity(0.05))
-        .cornerRadius(8)
+        .background(theme.bgElevated)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(theme.borderSubtle, lineWidth: 1)
+        )
     }
 }
 
-
 struct AllowanceEditorOverlayView: View {
+    @ObservedObject private var theme = ThemeManager.shared
     let tokenSymbol: String
     let decimals: Int
     let onSave: (String) -> Void
     let onDismiss: () -> Void
 
     @State private var amountInput: String = ""
+
+    private var isInvalidInput: Bool {
+        Decimal(string: amountInput.trimmingCharacters(in: .whitespaces)) == nil
+    }
 
     var body: some View {
         ZStack {
@@ -815,111 +819,116 @@ struct AllowanceEditorOverlayView: View {
                 HStack {
                     Text(I18n.shared.txEditAllowanceFormat(tokenSymbol))
                         .font(.headline)
+                        .foregroundStyle(theme.textPrimary)
                     Spacer()
                     Button(action: onDismiss) {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(IconHoverButtonStyle(padding: 2))
                 }
 
                 Text(I18n.shared.txEditAllowanceHint)
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
 
-                HStack {
-                    TextField(I18n.shared.txEditAllowanceInputHint, text: $amountInput)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(.subheadline, design: .rounded))
+                HStack(spacing: 8) {
+                    ThemedTextField(
+                        placeholder: I18n.shared.txEditAllowanceInputHint,
+                        text: $amountInput,
+                        font: .system(.subheadline, design: .rounded)
+                    )
+
                     Text(tokenSymbol)
                         .font(.caption)
                         .fontWeight(.semibold)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 }
 
                 HStack(spacing: 10) {
-                    Button(I18n.shared.appCancel, action: onDismiss)
-                        .frame(maxWidth: .infinity)
+                    Button(action: onDismiss) {
+                        Text(I18n.shared.appCancel)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 32)
+                    }
+                    .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 8))
 
-                    Button(I18n.shared.appConfirm) {
+                    Button(action: {
                         onSave(amountInput)
                         onDismiss()
+                    }) {
+                        Text(I18n.shared.appConfirm)
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 32)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .frame(maxWidth: .infinity)
-                    .disabled(Decimal(string: amountInput.trimmingCharacters(in: .whitespaces)) == nil)
+                    .buttonStyle(PrimaryButtonStyle(cornerRadius: 8))
+                    .disabled(isInvalidInput)
+                    .opacity(isInvalidInput ? 0.45 : 1.0)
                 }
                 .padding(.top, 4)
             }
             .padding(16)
-            .frame(width: 270)
-            .background(Color(nsColor: .windowBackgroundColor))
-            .cornerRadius(12)
-            .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+            .frame(width: 276)
+            .popoverCardStyle(cornerRadius: 12)
         }
     }
 }
 
-
-
 struct ParsedEthTransaction {
-    // 新增：chain-id
     let chainId: UInt64
-    
     let fromAddress: String
     let toAddress: String
     let rawValueHex: String
     let rawDataHex: String
-    
-    // 新增：从 rawParamsJSON 解析出的 EIP-1559 核心数值
     let gasLimit: UInt64
     let maxFeeGwei: Double
     let priorityFeeGwei: Double
-    
+
     var shortToAddress: String {
         guard toAddress.count >= 12 else { return toAddress.isEmpty ? I18n.shared.txCreateContract : toAddress }
         return "\(toAddress.prefix(8))...\(toAddress.suffix(6))"
     }
-    
+
     var isContractCall: Bool {
         let clean = rawDataHex.replacingOccurrences(of: "0x", with: "")
         return !clean.isEmpty && clean != "0"
     }
-    
+
     var dataPreview: String {
         guard rawDataHex.count > 10 else { return rawDataHex }
         let selector = String(rawDataHex.prefix(10))
         return I18n.shared.txSelectorFormat(selector, rawDataHex.count / 2 - 1)
     }
-    
+
     var ethAmountString: String {
         let clean = rawValueHex.replacingOccurrences(of: "0x", with: "")
         guard !clean.isEmpty, let wei = UInt64(clean, radix: 16), wei > 0 else {
             return "0"
         }
-        
+
         let eth = Double(wei) / 1e18
         return String(format: "%.6f", eth).replacingOccurrences(of: #"\.?0+$"#, with: "", options: .regularExpression)
-
     }
-    
+
     var hasEthValue: Bool {
         ethAmountString != "0"
     }
-    
-    // 计算属性：实时估算最高网络费（ETH）
+
     var estimatedMaxFeeETH: String {
         guard gasLimit > 0, maxFeeGwei > 0 else { return I18n.shared.txEstimating }
         let eth = (Double(gasLimit) * maxFeeGwei) / 1e9
         return String(format: "~%.6f ETH", eth)
     }
 
-    // 计算属性：格式化优先费显示（例如 "0.15 Gwei"）
     var formattedPriorityFee: String {
         guard priorityFeeGwei > 0 else { return "--" }
         return String(format: "%.2f Gwei", priorityFeeGwei)
     }
-    
+
     static func from(rawParamsJSON: String) -> ParsedEthTransaction {
         guard let data = rawParamsJSON.data(using: .utf8),
               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
@@ -932,9 +941,10 @@ struct ParsedEthTransaction {
                 rawDataHex: "0x",
                 gasLimit: 0,
                 maxFeeGwei: 0,
-                priorityFeeGwei: 0)
+                priorityFeeGwei: 0
+            )
         }
-        // chain id: hex or decimal or missing
+
         var chainId: UInt64 = 0
         if let chainStr = tx["chainId"] as? String {
             chainId = hexToUInt64(chainStr)
@@ -949,12 +959,10 @@ struct ParsedEthTransaction {
         let to = (tx["to"] as? String) ?? ""
         let dataStr = (tx["data"] as? String) ?? "0x"
 
-        // 解析转账金额
         let valHex = (tx["value"] as? String) ?? "0x0"
         let valWei = hexToUInt64(valHex)
         let valETH = String(format: "%.6f", Double(valWei) / 1e18)
 
-        // 解析 gasLimit、maxFeePerGas 和 maxPriorityFeePerGas
         let gasLimit = hexToUInt64((tx["gas"] as? String) ?? (tx["gasLimit"] as? String) ?? "0x0")
         let maxFeeWei = hexToUInt64((tx["maxFeePerGas"] as? String) ?? "0x0")
         let prioFeeWei = hexToUInt64((tx["maxPriorityFeePerGas"] as? String) ?? "0x0")

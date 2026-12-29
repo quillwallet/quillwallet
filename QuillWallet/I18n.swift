@@ -259,6 +259,12 @@ final class I18n: ObservableObject {
     var settingNetwork = ""
     var settingLock = ""
     var settingQuit = ""
+    var settingThemeHint = ""
+    var settingThemeSystem = ""
+    var settingThemeLight = ""
+    var settingThemeWhite = ""
+    var settingThemeDark = ""
+    var settingThemeAccent = ""
     
     // Change password
     var changePasswordTitle = ""
@@ -582,6 +588,11 @@ final class I18n: ObservableObject {
         settingNetwork = "Networks"
         settingLock = "Lock Wallet Now"
         settingQuit = "Quit Wallet"
+        settingThemeHint = "Appearance"
+        settingThemeSystem = "System"
+        settingThemeLight = "Light"
+        settingThemeAccent = "Accent"
+        settingThemeDark = "Dark"
         
         changePasswordTitle = "Change Password"
         changePasswordOldHint = "Current Password"
@@ -878,6 +889,11 @@ final class I18n: ObservableObject {
         settingNetwork = "网络管理"
         settingLock = "立即锁定钱包"
         settingQuit = "退出钱包"
+        settingThemeHint = "外观主题"
+        settingThemeSystem = "跟随系统"
+        settingThemeLight = "浅色"
+        settingThemeAccent = "蔚蓝"
+        settingThemeDark = "深色"
         
         changePasswordTitle = "修改锁屏密码"
         changePasswordOldHint = "验证当前密码"

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ChangePasswordView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var keystore = KeystoreManager.shared
     @Binding var isPresented: Bool
 
@@ -12,73 +13,94 @@ struct ChangePasswordView: View {
     @State private var errorMessage: String?
     @State private var isSuccess: Bool = false
 
+    private var isSubmitDisabled: Bool {
+        isProcessing || isSuccess || oldPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // 1. 统一二级页面顶部导航栏
+            // 1. 统一二级页面顶部导航栏（紧凑高度）
             HStack {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
                 .disabled(isProcessing)
 
                 Spacer()
-                Text(i18n.changePasswordTitle).font(.headline)
+                Text(i18n.changePasswordTitle)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
-                Text(i18n.appNavBack).opacity(0)
+
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                    Text(i18n.appNavBack)
+                }
+                .padding(2)
+                .hidden()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 2. 密码输入表单区
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(i18n.changePasswordOldHint)
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.secondary)
+                    AdaptiveCard(padding: 12, cornerRadius: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(i18n.changePasswordOldHint)
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(theme.textSecondary)
 
-                        SecureField(i18n.changePasswordOldInputHint, text: $oldPassword)
-                            .textFieldStyle(.roundedBorder)
+                            ThemedSecureField(
+                                placeholder: i18n.changePasswordOldInputHint,
+                                text: $oldPassword
+                            )
                             .disabled(isProcessing || isSuccess)
+                        }
                     }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(nsColor: .controlBackgroundColor))
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(i18n.changePasswordNewHint)
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.secondary)
+                    AdaptiveCard(padding: 12, cornerRadius: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(i18n.changePasswordNewHint)
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(theme.textSecondary)
 
-                        SecureField(i18n.changePasswordNewInputHint, text: $newPassword)
-                            .textFieldStyle(.roundedBorder)
+                            ThemedSecureField(
+                                placeholder: i18n.changePasswordNewInputHint,
+                                text: $newPassword
+                            )
                             .disabled(isProcessing || isSuccess)
 
-                        SecureField(i18n.changePasswordNewConfirmInputHint, text: $confirmPassword)
-                            .textFieldStyle(.roundedBorder)
+                            ThemedSecureField(
+                                placeholder: i18n.changePasswordNewConfirmInputHint,
+                                text: $confirmPassword
+                            )
                             .disabled(isProcessing || isSuccess)
+                        }
                     }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(nsColor: .controlBackgroundColor))
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
 
                     if let err = errorMessage {
-                        Text(err)
-                            .font(.caption2)
-                            .foregroundColor(.red)
+                        HStack(spacing: 5) {
+                            Image(systemName: "exclamationmark.circle.fill")
+                            Text(err)
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(Color.red)
+                        .padding(.horizontal, 4)
                     }
 
                     if isSuccess {
@@ -88,38 +110,52 @@ struct ChangePasswordView: View {
                         }
                         .font(.caption)
                         .fontWeight(.semibold)
-                        .foregroundColor(.green)
+                        .foregroundStyle(Color.green)
                         .padding(10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.green.opacity(0.1))
-                        .cornerRadius(8)
+                        .background(Color.green.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(Color.green.opacity(0.3), lineWidth: 1)
+                        )
                     }
                 }
                 .padding(16)
             }
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 3. 底部确认保存按钮
             Button(action: handleSaveNewPassword) {
-                if isProcessing {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text(i18n.changePasswordBusying)
+                Group {
+                    if isProcessing {
+                        HStack(spacing: 6) {
+                            ThemedProgressView(size: 13, color: theme.primaryBtnText)
+                            Text(i18n.changePasswordBusying)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                        }
+                    } else {
+                        Label(i18n.changePasswordConfirm, systemImage: "key.viewfinder")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
                     }
-                    .frame(maxWidth: .infinity)
-                } else {
-                    Label(i18n.changePasswordConfirm, systemImage: "key.viewfinder")
-                        .frame(maxWidth: .infinity)
                 }
+                .frame(maxWidth: .infinity)
+                .frame(height: 36)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(isProcessing || isSuccess || oldPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty)
+            .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+            .disabled(isSubmitDisabled)
+            .opacity(isSubmitDisabled ? 0.45 : 1.0)
             .padding(16)
         }
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
     }
-    
+
     // MARK: - 校验、修改与同步 Touch ID 逻辑
 
     private func handleSaveNewPassword() {
@@ -149,8 +185,6 @@ struct ChangePasswordView: View {
 
             do {
                 try await keystore.changePassword(oldPassword: currentOld, newPassword: targetNew)
-
-                // 如果开启过 Touch ID 解锁，同步更新钥匙串里保存的解锁密码
                 syncBiometricPasswordIfNeeded(newPass: targetNew)
 
                 await MainActor.run {
@@ -160,7 +194,6 @@ struct ChangePasswordView: View {
                     self.isSuccess = true
                 }
 
-                // 延迟 1 秒让用户看清成功提示后自动返回设置页
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 await MainActor.run {
                     closePage()

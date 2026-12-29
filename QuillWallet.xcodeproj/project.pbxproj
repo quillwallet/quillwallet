@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7559117130E3861D003B26C6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7559117030E3861D003B26C6 /* Theme.swift */; };
 		75BC774230DD23E4009FDA55 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 75BC774130DD23E4009FDA55 /* Assets.xcassets */; };
 		75BC774530DD23E4009FDA55 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 75BC774430DD23E4009FDA55 /* Preview Assets.xcassets */; };
 		75BC776D30DD24F0009FDA55 /* AddressBookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75BC774C30DD24EF009FDA55 /* AddressBookStore.swift */; };
@@ -46,6 +47,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		7559117030E3861D003B26C6 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		75BC773A30DD23E3009FDA55 /* QuillWallet.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuillWallet.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		75BC774130DD23E4009FDA55 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		75BC774430DD23E4009FDA55 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -140,15 +142,16 @@
 				75BC774F30DD24EF009FDA55 /* AuthorizedOriginView.swift */,
 				75BC776C30DD24F0009FDA55 /* SettingsView.swift */,
 				75BC775630DD24F0009FDA55 /* ChangePasswordView.swift */,
-				75BC775E30DD24F0009FDA55 /* KeychainHelper.swift */,
 				75BC775A30DD24F0009FDA55 /* AccountManageView.swift */,
 				75BC776530DD24F0009FDA55 /* ImportAccountView.swift */,
 				75BC775D30DD24F0009FDA55 /* AccountDetailView.swift */,
 				75BC775F30DD24F0009FDA55 /* SignerPopoverView.swift */,
+				7559117030E3861D003B26C6 /* Theme.swift */,
 				75BC779230E0D311009FDA55 /* I18n.swift */,
 				75BC776930DD24F0009FDA55 /* WalletWSServer.swift */,
 				75BC775030DD24EF009FDA55 /* Datastore.swift */,
 				75BC775430DD24F0009FDA55 /* TokenFetcher.swift */,
+				75BC775E30DD24F0009FDA55 /* KeychainHelper.swift */,
 				75BC775B30DD24F0009FDA55 /* Keystore.swift */,
 				75BC775830DD24F0009FDA55 /* EthSignerBridge.swift */,
 				75BC778F30DF910F009FDA55 /* libethsigner.a */,
@@ -251,6 +254,7 @@
 				75BC777930DD24F0009FDA55 /* GasFeeEditorView.swift in Sources */,
 				75BC778230DD24F0009FDA55 /* AuthorizedOriginStore.swift in Sources */,
 				75BC778530DD24F0009FDA55 /* ImportAccountView.swift in Sources */,
+				7559117130E3861D003B26C6 /* Theme.swift in Sources */,
 				75BC777130DD24F0009FDA55 /* TransactionConfirmView.swift in Sources */,
 				75BC778730DD24F0009FDA55 /* TxIntentView.swift in Sources */,
 				75BC778830DD24F0009FDA55 /* NetworkSwitcherView.swift in Sources */,

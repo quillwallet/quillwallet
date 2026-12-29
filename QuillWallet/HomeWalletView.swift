@@ -10,36 +10,29 @@ struct TokenAsset: Identifiable {
 }
 
 struct HomeWalletView: View {
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
     @State private var isCopied = false
-    // 在 HomeWalletView 顶部添加状态变量：
     @State private var showAccountManage = false
-    // 1. 在 HomeWalletView 顶部新增状态：
     @State private var showSendTransfer = false
-    @State private var showSettings = false // 新增：控制设置页面显示
-    // 2. 控制显示代币列表
+    @State private var showSettings = false
     @ObservedObject var datastore = DatastoreManager.shared
     @State private var showTokenManage = false
     @State private var isRefreshing: Bool = false
-    
-    // 3. 控制显示网络切换
     @State private var showNetworkPopover = false
     @State private var showNetworkManage = false
-    
-    // 4. 引导添加账户
     @State private var showImportAccount = false
-
+    
     var body: some View {
         Group {
             if showAccountManage {
                 AccountManageView(server: server, isPresented: $showAccountManage)
-                // 进入时从右侧滑入，退出时向右滑出
                     .transition(.move(edge: .trailing))
                     .zIndex(2)
             } else if showImportAccount {
                 ImportAccountView(isPresented: $showImportAccount)
-                    .background(Color(nsColor: .textBackgroundColor))
+                    .background(theme.bgCanvas)
                     .transition(.move(edge: .trailing))
                     .zIndex(2)
             } else if showSendTransfer {
@@ -56,23 +49,24 @@ struct HomeWalletView: View {
                     .zIndex(2)
             } else if showNetworkManage {
                 NetworkManagementView(isPresented: $showNetworkManage)
-                .transition(.move(edge: .trailing))
-                .zIndex(2)
+                    .transition(.move(edge: .trailing))
+                    .zIndex(2)
             } else {
                 homeContentView
-                    .transition(.opacity) // 保持干净，仅在明确触发 withAnimation 时滑动
+                    .transition(.opacity)
                     .zIndex(1)
                     .overlay(alignment: .topLeading) {
                         if showNetworkPopover {
                             networkSwitchCard
                         }
                     }
-                    // 刷新资产余额
                     .task(id: "\(server.currentChain.chainId)_\(server.walletAddress)") {
                         await loadCurrentBalances(isManual: balanceMap.isEmpty)
                     }
             }
         }
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
     }
     
     private func loadCurrentBalances(isManual: Bool = false) async {
@@ -83,11 +77,11 @@ struct HomeWalletView: View {
             isRefreshing = true
         }
         defer { isRefreshing = false }
-
+        
         await datastore.refreshNativeBalance(chain: chain, owner: account.address)
         await datastore.refreshERC20Balances(chain: chain, owner: account.address)
     }
-
+    
     private func copyAddress() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(server.walletAddress, forType: .string)
@@ -97,18 +91,16 @@ struct HomeWalletView: View {
         }
     }
     
-    // 网络选择卡片
     private var networkSwitchCard: some View {
         ZStack(alignment: .top) {
-            // 全屏透明点击遮罩，点击空白区域自动收起菜单
-            Color.black.opacity(0.05)
+            Color.black.opacity(0.18)
                 .ignoresSafeArea()
                 .onTapGesture {
                     withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
                         showNetworkPopover = false
                     }
                 }
-
+            
             NetworkDropdownCard(
                 server: server,
                 isPresented: $showNetworkPopover,
@@ -116,16 +108,15 @@ struct HomeWalletView: View {
                     showNetworkManage = true
                 }
             )
-            .padding(.top, 44) // 保持在顶部栏正下方，去掉 .padding(.leading, 16) 即自动水平居中
+            .padding(.top, 44)
             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
         }
     }
     
-    // 原来的主页代码全部放在这里，保持一级缩进，不用包在 else 里
     private var homeContentView: some View {
         VStack(spacing: 0) {
-            // 1. 顶部网络状态与退出栏
-            HStack {
+            // 1. 顶部网络状态与账户管理栏
+            HStack(spacing: 8) {
                 Button(action: {
                     withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
                         showNetworkPopover.toggle()
@@ -134,234 +125,254 @@ struct HomeWalletView: View {
                     HStack(spacing: 6) {
                         Circle()
                             .fill(Color.green)
-                            .frame(width: 8, height: 8)
+                            .frame(width: 7, height: 7)
                         Text(server.currentChain.name)
                             .font(.caption)
                             .fontWeight(.medium)
+                            .foregroundStyle(theme.textPrimary)
                             .lineLimit(1)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                             .rotationEffect(.degrees(showNetworkPopover ? 180 : 0))
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.secondary.opacity(0.12))
-                    .cornerRadius(12)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
                 }
-                .buttonStyle(.plain)
-                
+                .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 14))
+
                 Spacer()
-                
+
                 Button(action: {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
                         showAccountManage = true
                     }
                 }) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         Image(systemName: "key.horizontal")
+                            .font(.system(size: 11))
                         Text(i18n.homeAccountManage)
+                            .font(.caption)
+                            .fontWeight(.medium)
                     }
-                    .font(.caption)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                
+                .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 8))
+
                 Button(action: {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
                         showSettings = true
                     }
                 }) {
                     Image(systemName: "gearshape.fill")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(theme.textSecondary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle())
                 .help(i18n.homeSetting)
             }
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 8)
-            
+
             // 2. 账户信息与总资产卡片
             if server.currentAccount == nil {
                 emptyAccountsView
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
             } else {
                 accountDetailView
             }
-            
-            Divider()
-            
-            // get tokens by chain
+
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
+            // 获取当前链代币
             let visibleTokens = datastore.visibleTokens(server.currentChain.chainId)
-            let visibleCount  = visibleTokens.count
-            
-            // 3. 代币资产明细列表
+            let visibleCount = visibleTokens.count
+
+            // 3. 代币资产列表标题栏
             HStack {
-                // 左侧：标题 + 数量小徽章
                 HStack(spacing: 6) {
                     Text("Tokens")
                         .font(.subheadline)
                         .fontWeight(.semibold)
-                        .foregroundColor(.primary)
+                        .foregroundStyle(theme.textPrimary)
 
                     Text("\(visibleCount)")
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                         .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(Color.secondary.opacity(0.12))
+                        .padding(.vertical, 2)
+                        .background(theme.bgElevated)
                         .clipShape(Capsule())
+                        .overlay(
+                            Capsule().strokeBorder(theme.borderSubtle, lineWidth: 1)
+                        )
                 }
 
                 Spacer()
-                
-                // 1. 新增的手动刷新小按钮（放在“管理”左边，有账户时显示）
+
                 if server.currentAccount != nil {
                     Button(action: {
-                            Task { await loadCurrentBalances(isManual: true) }
+                        Task { await loadCurrentBalances(isManual: true) }
                     }) {
                         ZStack {
                             if isRefreshing {
-                                ProgressView()
-                                    .controlSize(.mini)
+                                ThemedProgressView(size: 11)
                                     .transition(.opacity)
                             } else {
                                 Image(systemName: "arrow.triangle.2.circlepath")
                                     .font(.system(size: 11, weight: .medium))
-                                    .foregroundColor(.secondary)
+                                    .foregroundStyle(theme.textSecondary)
                                     .transition(.opacity)
                             }
                         }
-                        .frame(width: 20, height: 20)
-                        .contentShape(Rectangle())
+                        .frame(width: 18, height: 18)
                         .animation(.easeInOut(duration: 0.2), value: isRefreshing)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(IconHoverButtonStyle(padding: 2))
                     .disabled(isRefreshing)
                     .help(i18n.homeRefreshBalances)
                 }
 
-                // 右侧：带图标的极简微胶囊管理按钮
                 Button(action: {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
                         showTokenManage = true
                     }
                 }) {
-                    HStack(spacing: 3) {
+                    HStack(spacing: 4) {
                         Image(systemName: "slider.horizontal.3")
                             .font(.system(size: 10, weight: .semibold))
                         Text(i18n.homeTokenManage)
                             .font(.caption2)
                             .fontWeight(.medium)
                     }
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal, 8)
+                    .foregroundStyle(theme.textSecondary)
+                    .padding(.horizontal, 9)
                     .padding(.vertical, 4)
-                    .background(Color.secondary.opacity(0.08))
-                    .clipShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 12))
             }
             .padding(.horizontal, 16)
-            .padding(.top, 6)
-            .padding(.bottom, 2)
-
+            .padding(.top, 10)
+            .padding(.bottom, 6)
             
-            // 渲染列表
-            List(visibleTokens) { token in
-                let balanceMap = self.balanceMap
-                let info = balanceMap[token.contractAddress.lowercased()]
+            // 代币滚动列表
+    ScrollView {
+        LazyVStack(spacing: 0) {
+            let currentBalanceMap = self.balanceMap
+            ForEach(Array(visibleTokens.enumerated()), id: \.element.id) { index, token in
+                let info = currentBalanceMap[token.contractAddress.lowercased()]
+
                 HStack(spacing: 12) {
                     Image(systemName: token.displayIcon)
-                        .font(.title3)
-                        .foregroundColor(.accentColor)
-                        .frame(width: 28, height: 28)
-                        .background(Color.accentColor.opacity(0.12))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(theme.brandAccent)
+                        .frame(width: 32, height: 32)
+                        .background(theme.brandAccent.opacity(0.14))
                         .clipShape(Circle())
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(token.symbol)
                             .font(.subheadline)
                             .fontWeight(.semibold)
+                            .foregroundStyle(theme.textPrimary)
                         Text(token.name)
                             .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                     }
 
                     Spacer()
 
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("\(info?.balance ?? "0.00") \(token.symbol)")
-                            .font(.system(.subheadline, design: .default))
+                            .font(.subheadline)
                             .fontWeight(.medium)
+                            .foregroundStyle(theme.textPrimary)
                             .monospacedDigit()
                         Text("\(info?.usdValue ?? "0.00") USD")
                             .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                     }
                 }
-                .padding(.vertical, 4)
-            }
-            .listStyle(.plain)
-            .scrollIndicators(ScrollIndicatorVisibility.hidden)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
 
-            // 4. 底部状态提示
-            HStack {
+                if index < visibleTokens.count - 1 {
+                    Rectangle()
+                        .fill(theme.divider)
+                        .frame(height: 1)
+                        .padding(.leading, 60)
+                        .padding(.trailing, 16)
+                }
+            }
+        }
+        .padding(.bottom, 8)
+    }
+    .scrollIndicators(.hidden)
+
+        // 4. 底部状态栏
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
+            HStack(spacing: 6) {
                 Image(systemName: "antenna.radiowaves.left.and.right")
                     .font(.caption2)
-                    .foregroundColor(.green)
+                    .foregroundStyle(Color.green)
                 Text(i18n.homeServerStatus)
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                 Spacer()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .background(Color.secondary.opacity(0.05))
+            .background(theme.bgSurface.opacity(0.6))
         }
     }
-    
-    /// 便捷重载：直接获取当前激活链与当前激活账户的原生主币持仓
+}
+
     var nativeBalance: TokenBalanceInfo {
         guard let owner = server.currentAccount else {
             return TokenBalanceInfo(balance: "0.00", usdValue: "")
         }
         return datastore.getNativeBalance(server.currentChain.chainId, accountAddress: owner.address)
     }
-    
+
     var balanceMap: [String: TokenBalanceInfo] {
         return datastore.getTokenBalanceMap(server.currentChain.chainId, accountAddress: server.walletAddress)
     }
-    
+
     private var accountDetailView: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Text(i18n.homeTouchIdStatus)
                 .font(.caption)
-                .foregroundColor(.secondary)
-            
-            
-            
+                .foregroundStyle(theme.textSecondary)
+
             Text("\(nativeBalance.balance) \(server.currentChain.symbol)")
                 .font(.system(size: 32, weight: .bold, design: .rounded))
-            
-            // 地址复制胶囊按钮
+                .foregroundStyle(theme.textPrimary)
+                .monospacedDigit()
+
             Button(action: copyAddress) {
                 HStack(spacing: 6) {
                     Text(server.shortAddress)
                         .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(theme.textPrimary)
                     Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
                         .font(.caption2)
-                        .foregroundColor(isCopied ? .green : .secondary)
+                        .foregroundStyle(isCopied ? Color.green : theme.textSecondary)
                 }
                 .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(Color.secondary.opacity(0.1))
-                .cornerRadius(8)
+                .padding(.vertical, 5)
             }
-            .buttonStyle(.plain)
-            
-            // 3. 在 homeContentView 的地址复制按钮下方，加上“转账”按钮：
+            .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 8))
+
             Button(action: {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
                     showSendTransfer = true
@@ -369,56 +380,44 @@ struct HomeWalletView: View {
             }) {
                 Label(i18n.homeTransfer, systemImage: "arrow.up.right")
                     .font(.subheadline)
-                    .fontWeight(.medium)
-                    .frame(width: 120)
+                    .fontWeight(.semibold)
+                    .frame(width: 136, height: 32)
             }
-            .buttonStyle(.borderedProminent)
-            .padding(.top, 6)
+            .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+            .padding(.top, 4)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
     }
-    
-    // 空状态引导卡片
+
     private var emptyAccountsView: some View {
-        VStack(spacing: 10) {
-            // 2. 居中的主副标题
-            VStack(spacing: 4) {
-                Text(i18n.homeEmptyHint)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.primary)
+        AdaptiveCard(padding: 20, cornerRadius: 12) {
+            VStack(spacing: 10) {
+                VStack(spacing: 4) {
+                    Text(i18n.homeEmptyHint)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(theme.textPrimary)
 
-                Text(i18n.homeImportHint)
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-
-            // 3. 轻量胶囊引导标签
-            Button(action: {
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
-                    showImportAccount = true
+                    Text(i18n.homeImportHint)
+                        .font(.system(size: 11))
+                        .foregroundStyle(theme.textSecondary)
+                        .multilineTextAlignment(.center)
                 }
-            }) {
-                Text(i18n.homeImportConfirm)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 5)
-                    .background(Color.accentColor)
-                    .clipShape(Capsule())
+
+                Button(action: {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                        showImportAccount = true
+                    }
+                }) {
+                    Text(i18n.homeImportConfirm)
+                        .font(.system(size: 11, weight: .semibold))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(PrimaryButtonStyle(cornerRadius: 14))
+                .padding(.top, 2)
             }
-            .buttonStyle(.plain)
-            .padding(.top, 2)
+            .frame(maxWidth: .infinity)
         }
-        .padding(.vertical, 22)
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(12)
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-        )
     }
 }
 

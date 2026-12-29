@@ -4,6 +4,7 @@ struct AddCustomTokenView: View {
     @Binding var isPresented: Bool
 
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var datastore = DatastoreManager.shared
     @State private var selectedChain: ChainConfig = DatastoreManager.shared.currentChain
     @State private var addressInput: String = ""
@@ -11,152 +12,189 @@ struct AddCustomTokenView: View {
     @State private var fetchedToken: FetchedTokenMetadata? = nil
     @State private var errorMsg: String? = nil
 
+    private var isSubmitDisabled: Bool {
+        fetchedToken == nil || isFetching
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // 1. 统一二级页面顶部导航栏
+            // 1. 统一二级页面顶部导航栏（紧凑高度）
             HStack {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
 
                 Spacer()
-                Text(i18n.addTokenTitle).font(.headline)
+                Text(i18n.addTokenTitle)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
-                Text(i18n.appNavBack).hidden()
+
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                    Text(i18n.appNavBack)
+                }
+                .padding(2)
+                .hidden()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 2. 主体内容区
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     // 网络选择与合约地址输入卡片
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(i18n.addTokenChainSelectHint)
+                    AdaptiveCard(padding: 14, cornerRadius: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text(i18n.addTokenChainSelectHint)
+                                    .font(.caption)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(theme.textSecondary)
+
+                                Spacer()
+
+                                ThemedMenuPicker(
+                                    title: selectedChain.name,
+                                    selection: $selectedChain
+                                ) {
+                                    ForEach(datastore.chains) { chain in
+                                        Button(action: {
+                                            selectedChain = chain
+                                            handleAddressChanged(addressInput)
+                                        }) {
+                                            HStack {
+                                                Text(chain.name)
+                                                if chain.chainId == selectedChain.chainId {
+                                                    Image(systemName: "checkmark")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                            }
+
+                            Rectangle()
+                                .fill(theme.divider)
+                                .frame(height: 1)
+
+                            Text(i18n.addTokenTokenHint)
                                 .font(.caption)
                                 .fontWeight(.semibold)
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(theme.textSecondary)
 
-                            Spacer()
-
-                            Picker("", selection: $selectedChain) {
-                                ForEach(datastore.chains) { chain in
-                                    Text(chain.name).tag(chain)
-                                }
-                            }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            .controlSize(.small)
-                            .onChange(of: selectedChain) { _, _ in
-                                // 切换网络时重新按新网络校验并查询当前已输入的合约地址
-                                handleAddressChanged(addressInput)
-                            }
-                        }
-
-                        Divider()
-
-                        Text(i18n.addTokenTokenHint)
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.secondary)
-
-                        TextField(i18n.addTokenInputHint, text: $addressInput)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(.caption, design: .monospaced))
+                            ThemedTextField(
+                                placeholder: i18n.addTokenInputHint,
+                                text: $addressInput,
+                                font: .system(.caption, design: .monospaced),
+                                useCanvasBackground: true
+                            )
                             .onChange(of: addressInput) { _, newValue in
                                 handleAddressChanged(newValue)
                             }
+                        }
                     }
-                    .padding(14)
-                    .background(Color(nsColor: .controlBackgroundColor))
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
 
                     // 实时识别状态与代币信息预览卡片
                     if isFetching {
                         HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
+                            ThemedProgressView(size: 14)
                             Text(i18n.addTokenDetectingFormat(selectedChain.name))
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(theme.textSecondary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                     } else if let token = fetchedToken {
-                        VStack(spacing: 8) {
-                            HStack {
-                                Label(token.decimals == 0 ? i18n.addTokenFoundERC721 : i18n.addTokenFoundERC20, systemImage: "checkmark.seal.fill")
+                        AdaptiveCard(padding: 14, cornerRadius: 12) {
+                            VStack(spacing: 9) {
+                                HStack {
+                                    Label(
+                                        token.decimals == 0 ? i18n.addTokenFoundERC721 : i18n.addTokenFoundERC20,
+                                        systemImage: "checkmark.seal.fill"
+                                    )
                                     .font(.caption2)
                                     .fontWeight(.semibold)
-                                    .foregroundColor(.primary)
-                                Spacer()
-                            }
+                                    .foregroundStyle(Color.green)
+                                    Spacer()
+                                }
 
-                            Divider()
+                                Rectangle()
+                                    .fill(theme.divider)
+                                    .frame(height: 1)
 
-                            HStack {
-                                Text(i18n.addTokenTokenSymbol)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                Spacer()
-                                Text(token.symbol)
-                                    .font(.subheadline)
-                                    .fontWeight(.bold)
-                            }
+                                HStack {
+                                    Text(i18n.addTokenTokenSymbol)
+                                        .font(.caption)
+                                        .foregroundStyle(theme.textSecondary)
+                                    Spacer()
+                                    Text(token.symbol)
+                                        .font(.subheadline)
+                                        .fontWeight(.bold)
+                                        .foregroundStyle(theme.textPrimary)
+                                }
 
-                            HStack {
-                                Text(i18n.addTokenTokenName)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                Spacer()
-                                Text(token.name)
-                                    .font(.caption)
-                            }
+                                HStack {
+                                    Text(i18n.addTokenTokenName)
+                                        .font(.caption)
+                                        .foregroundStyle(theme.textSecondary)
+                                    Spacer()
+                                    Text(token.name)
+                                        .font(.caption)
+                                        .foregroundStyle(theme.textPrimary)
+                                }
 
-                            HStack {
-                                Text(i18n.addTokenTokenDecimals)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                Spacer()
-                                Text("\(token.decimals)")
-                                    .font(.system(.caption, design: .monospaced))
+                                HStack {
+                                    Text(i18n.addTokenTokenDecimals)
+                                        .font(.caption)
+                                        .foregroundStyle(theme.textSecondary)
+                                    Spacer()
+                                    Text("\(token.decimals)")
+                                        .font(.system(.caption, design: .monospaced))
+                                        .foregroundStyle(theme.textPrimary)
+                                }
                             }
                         }
-                        .padding(14)
-                        .background(Color.secondary.opacity(0.05))
-                        .cornerRadius(12)
                     } else if let err = errorMsg {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.circle.fill")
                             Text(err)
                         }
                         .font(.caption2)
-                        .foregroundColor(.red)
+                        .foregroundStyle(Color.red)
                         .padding(.horizontal, 4)
                     }
 
                     // 底部确认添加主按钮
                     Button(action: confirmAddToken) {
                         Text(i18n.addTokenAddConfirm)
+                            .font(.subheadline)
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 4)
+                            .frame(height: 34)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(fetchedToken == nil || isFetching)
+                    .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+                    .disabled(isSubmitDisabled)
+                    .opacity(isSubmitDisabled ? 0.45 : 1.0)
                 }
                 .padding(16)
             }
         }
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
     }
 
     private func closePage() {
@@ -189,7 +227,6 @@ struct AddCustomTokenView: View {
             let meta = await datastore.fetchTokenMetadata(contractAddress: cleanAddr, rpcURL: targetChain.rpcURL)
             await MainActor.run {
                 let latestInput = addressInput.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                // 防止输入变化或切换网络后旧请求回写覆盖新状态
                 guard latestInput == cleanAddr, selectedChain.chainId == targetChain.chainId else { return }
 
                 isFetching = false
@@ -217,4 +254,3 @@ struct AddCustomTokenView: View {
         closePage()
     }
 }
-

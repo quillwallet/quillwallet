@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ImportAccountView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var keystore = KeystoreManager.shared
     @Binding var isPresented: Bool
 
@@ -18,34 +19,52 @@ struct ImportAccountView: View {
         let derived = EthSignerBridge.deriveAddress(from: clean)
         return (derived.hasPrefix("0x") && derived.count == 42) ? derived : nil
     }
-    
+
     /// 是否触发了生成临时钱包密语
     private var isSecretGenerateMode: Bool {
         privateKeyInput.trimmingCharacters(in: .whitespacesAndNewlines) == "mint a ghost"
     }
 
+    private var isSubmitDisabled: Bool {
+        nameInput.trimmingCharacters(in: .whitespaces).isEmpty ||
+        (previewAddress == nil && !isSecretGenerateMode)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // 1. 统一二级页面顶部导航栏
+            // 1. 统一二级页面顶部导航栏（紧凑高度）
             HStack {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
 
                 Spacer()
-                Text(i18n.importTitle).font(.headline)
+                Text(i18n.importTitle)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
-                Text(i18n.appNavBack).hidden()
+
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                    Text(i18n.appNavBack)
+                }
+                .padding(2)
+                .hidden()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 2. 表单内容区
             ScrollView(showsIndicators: false) {
@@ -53,94 +72,106 @@ struct ImportAccountView: View {
                     // 安全提示条
                     HStack(spacing: 8) {
                         Image(systemName: "lock.shield.fill")
-                            .foregroundColor(.accentColor)
+                            .font(.caption)
+                            .foregroundStyle(theme.brandAccent)
                         Text(i18n.importInfo)
                             .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                     }
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.accentColor.opacity(0.08))
-                    .cornerRadius(8)
+                    .background(theme.brandAccent.opacity(0.10))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(theme.brandAccent.opacity(0.22), lineWidth: 1)
+                    )
 
-                    // 卡片一：账户备注名称
                     // 统一表单卡片：账户名称 + 以太坊私钥 + 实时推导地址预览
-                    VStack(alignment: .leading, spacing: 12) {
-                        // 1. 账户名称
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(i18n.importNameHint)
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.secondary)
+                    AdaptiveCard(padding: 14, cornerRadius: 12) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            // 1. 账户名称
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(i18n.importNameHint)
+                                    .font(.caption)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(theme.textSecondary)
 
-                            TextField(i18n.importNameInputHint, text: $nameInput)
-                                .textFieldStyle(.roundedBorder)
-                        }
+                                ThemedTextField(
+                                    placeholder: i18n.importNameInputHint,
+                                    text: $nameInput,
+                                    useCanvasBackground: true
+                                )
+                            }
 
-                        Divider().opacity(0.3)
+                            Rectangle()
+                                .fill(theme.divider)
+                                .frame(height: 1)
 
-                        // 2. 64 位十六进制私钥输入
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(i18n.importKeyHint)
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.secondary)
+                            // 2. 64 位十六进制私钥输入
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(i18n.importKeyHint)
+                                    .font(.caption)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(theme.textSecondary)
 
-                            SecureField(i18n.importKeyInputHint, text: $privateKeyInput)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.system(.caption, design: .monospaced))
+                                ThemedSecureField(
+                                    placeholder: i18n.importKeyInputHint,
+                                    text: $privateKeyInput
+                                )
 
-                            // 实时地址推导预览（输入合法私钥瞬间自动亮出）
-                            if let addr = previewAddress {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(.green)
-                                    Text(String(format: i18n.importDeriveFormat, String(addr.prefix(8)), String(addr.suffix(6))))
-                                        .font(.system(size: 10, design: .monospaced))
-                                        .foregroundColor(.green)
+                                // 实时地址推导预览
+                                if let addr = previewAddress {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .foregroundStyle(Color.green)
+                                        Text(String(format: i18n.importDeriveFormat, String(addr.prefix(8)), String(addr.suffix(6))))
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundStyle(Color.green)
+                                    }
+                                    .padding(.top, 2)
                                 }
-                                .padding(.top, 2)
                             }
                         }
                     }
-                    .padding(14)
-                    .background(Color(nsColor: .controlBackgroundColor))
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
 
-                    
                     if let err = errorMsg {
-                        Text(err)
-                            .font(.caption2)
-                            .foregroundColor(.red)
-                            .padding(.horizontal, 4)
+                        HStack(spacing: 5) {
+                            Image(systemName: "exclamationmark.circle.fill")
+                            Text(err)
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(Color.red)
+                        .padding(.horizontal, 4)
                     }
 
                     // 确认导入主按钮
                     Button(action: handleConfirm) {
-                                        Text(isSecretGenerateMode ? i18n.importMagicConfirm : i18n.importConfirm)
+                        Text(isSecretGenerateMode ? i18n.importMagicConfirm : i18n.importConfirm)
+                            .font(.subheadline)
                             .fontWeight(.semibold)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 4)
+                            .frame(height: 36)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(nameInput.trimmingCharacters(in: .whitespaces).isEmpty ||
-                              (previewAddress == nil && !isSecretGenerateMode ))
-                    
+                    .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+                    .disabled(isSubmitDisabled)
+                    .opacity(isSubmitDisabled ? 0.45 : 1.0)
+
                     if isSecretGenerateMode {
-                        FloatingEmojiBadge(emoji: "👻") // 或换成 "🪄" / "🐇"
+                        FloatingEmojiBadge(emoji: "👻")
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
                 .padding(16)
             }
         }
-        // 离开页面时立即清空私钥输入框内存
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
         .onDisappear {
             privateKeyInput = ""
         }
     }
-    
+
     private func handleConfirm() {
         if !isSecretGenerateMode {
             handleImport()
@@ -151,11 +182,11 @@ struct ImportAccountView: View {
         errorMsg = nil
         Task {
             if case .success(let envelope) = await EthSignerBridge.createEnvelope(password: UUID().uuidString) {
-                privateKeyInput = "0x"+envelope.masterKeyHex
+                privateKeyInput = "0x" + envelope.masterKeyHex
             }
         }
     }
-    
+
     private func handleImport() {
         errorMsg = nil
         do {
@@ -197,3 +228,4 @@ struct FloatingEmojiBadge: View {
             }
     }
 }
+

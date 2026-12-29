@@ -1,19 +1,19 @@
 import SwiftUI
 
-/// 单个交易意图的完整展示卡片（按意图类型拆分独立卡片，最外层单次 switch 分发）
 struct TxIntentView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     let intent: TxIntent?
     var simulationResult: TxSimulationResult = TxSimulationResult()
     var onEditAllowance: (() -> Void)? = nil
-    
+
     var body: some View {
         switch intent {
         case nil:
             loadingCard
         case .nativeTransfer(let toAddr, let contactName, let ethAmount):
             nativeTransferCard(toAddr: toAddr, contactName: contactName, ethAmount: ethAmount)
-            
+
         case .erc20Transfer(let contractAddr, let symbol, let name, let type, _, let toAddr, let contactName, let amount, let isKnown):
             erc20TransferCard(
                 contractAddr: contractAddr,
@@ -37,7 +37,7 @@ struct TxIntentView: View {
                 isRevoke: isRevoke,
                 isKnown: isKnown
             )
-            
+
         case .nftApprovalForAll(let nftContract, let operatorAddr, let operatorContact, let isApproved):
             nftApprovalForAllCard(
                 nftContract: nftContract,
@@ -58,7 +58,7 @@ struct TxIntentView: View {
                 isRevoke: isRevoke,
                 isKnown: isKnown
             )
-            
+
         case .contractInteraction(let contractAddr, let contactName, let ethValue, let selector):
             contractInteractionCard(
                 contractAddr: contractAddr,
@@ -68,7 +68,7 @@ struct TxIntentView: View {
             )
         }
     }
-    
+
     // 1. 原生资产转账卡片
     private func nativeTransferCard(toAddr: String, contactName: String?, ethAmount: String) -> some View {
         let symbol = DatastoreManager.shared.currentChain.symbol
@@ -77,40 +77,41 @@ struct TxIntentView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "diamond.fill")
                         .font(.caption2)
-                        .foregroundColor(.indigo)
+                        .foregroundStyle(Color.indigo)
                     Text(i18n.intentSendNative)
                         .font(.caption2)
                         .fontWeight(.semibold)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 }
                 Text("- \(ethAmount) \(symbol)")
                     .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundColor(.primary)
+                    .foregroundStyle(theme.textPrimary)
             }
             .padding(.vertical, 4)
-            
-            Divider()
-            
+
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
             VStack(spacing: 8) {
                 recipientRow(title: i18n.intentReceipt, address: toAddr, contactName: contactName)
             }
         }
     }
-    
+
     // 异步解析期间的等高卡片占位
     private var loadingCard: some View {
         cardContainer {
             HStack(spacing: 8) {
-                ProgressView()
-                    .controlSize(.small)
+                ThemedProgressView(size: 14)
                 Text(i18n.intentParsing)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
             }
             .padding(.vertical, 24)
         }
     }
-    
+
     // 2. ERC-20 代币转账卡片
     private func erc20TransferCard(
         contractAddr: String,
@@ -127,20 +128,22 @@ struct TxIntentView: View {
                 HStack(spacing: 5) {
                     Image(systemName: type == .stable ? "dollarsign.circle.fill" : "hexagon.fill")
                         .font(.caption2)
-                        .foregroundColor(type == .stable ? .green : .accentColor)
+                        .foregroundStyle(type == .stable ? Color.green : theme.brandAccent)
                     Text(isKnown ? i18n.intentSendERC20Format(name) : i18n.intentUnkownERC20)
                         .font(.caption2)
                         .fontWeight(.semibold)
-                        .foregroundColor(isKnown ? .secondary : .orange)
+                        .foregroundStyle(isKnown ? theme.textSecondary : Color.orange)
                 }
                 Text("- \(amount) \(symbol)")
                     .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundColor(isKnown ? .primary : .orange)
+                    .foregroundStyle(isKnown ? theme.textPrimary : Color.orange)
             }
             .padding(.vertical, 4)
-            
-            Divider()
-            
+
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
             VStack(spacing: 8) {
                 recipientRow(title: i18n.intentRealReceipt, address: toAddr, contactName: contactName)
                 contractInfoRow(title: i18n.intentTokenContractFormat(symbol), address: contractAddr)
@@ -160,12 +163,11 @@ struct TxIntentView: View {
         isRevoke: Bool,
         isKnown: Bool
     ) -> some View {
-        cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
+        cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : nil) {
             VStack(spacing: 6) {
                 if isRevoke {
                     approveRevokeContent(title: i18n.intentRevokeHint, symbol)
-                } else
-                if isUnlimited {
+                } else if isUnlimited {
                     approveUnlimitContent(title: i18n.intentUnlimitHint, symbol)
                 } else {
                     approveLimitedContent(title: i18n.intentLimitedHint, symbol, allowance, isKnown)
@@ -177,10 +179,10 @@ struct TxIntentView: View {
                             Text(i18n.intentEditAllowanceConfirm)
                         }
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.accentColor)
-                        .padding(.horizontal, 8)
+                        .foregroundStyle(theme.brandAccent)
+                        .padding(.horizontal, 9)
                         .padding(.vertical, 3)
-                        .background(Color.accentColor.opacity(0.1))
+                        .background(theme.brandAccent.opacity(0.12))
                         .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -188,66 +190,68 @@ struct TxIntentView: View {
                 }
             }
             .padding(.vertical, 4)
-            
-            Divider()
-            
+
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
             VStack(spacing: 8) {
                 recipientRow(title: i18n.intentSpender, address: spenderAddr, contactName: spenderContact)
                 contractInfoRow(title: i18n.intentApproveERC20Format(symbol), address: contractAddr)
             }
         }
     }
-    
+
     @ViewBuilder
     private func approveRevokeContent(title: String, _ symbol: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "checkmark.shield.fill")
                 .font(.caption2)
-                .foregroundColor(.green)
+                .foregroundStyle(Color.green)
             Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
-                .foregroundColor(.green)
+                .foregroundStyle(Color.green)
         }
         Text(i18n.intentRevokeFormat(symbol))
             .font(.system(size: 22, weight: .bold, design: .rounded))
-            .foregroundColor(.green)
+            .foregroundStyle(Color.green)
     }
-    
+
     @ViewBuilder
     private func approveUnlimitContent(title: String, _ symbol: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "exclamationmark.shield.fill")
                 .font(.caption2)
-                .foregroundColor(.red)
+                .foregroundStyle(Color.red)
             Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
-                .foregroundColor(.red)
+                .foregroundStyle(Color.red)
         }
         Text(i18n.intentUnlimitFormat(symbol))
             .font(.system(size: 22, weight: .bold, design: .rounded))
-            .foregroundColor(.red)
+            .foregroundStyle(Color.red)
     }
-    
+
     @ViewBuilder
     private func approveLimitedContent(title: String, _ symbol: String, _ allowance: String, _ isKnown: Bool) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "key.fill")
                 .font(.caption2)
-                .foregroundColor(.orange)
+                .foregroundStyle(Color.orange)
             Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
-                .foregroundColor(.orange)
+                .foregroundStyle(Color.orange)
         }
         Text(i18n.intentAllowanceFormat(allowance, symbol))
             .font(.system(size: 22, weight: .bold, design: .rounded))
-            .foregroundColor(isKnown ? .primary : .orange)
+            .foregroundStyle(isKnown ? theme.textPrimary : Color.orange)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
     }
-    
+
     // 4. NFT 全系列授权卡片
     private func nftApprovalForAllCard(
         nftContract: String,
@@ -255,35 +259,37 @@ struct TxIntentView: View {
         operatorContact: String?,
         isApproved: Bool
     ) -> some View {
-        cardContainer(borderColor: Color.primary.opacity(0.08)) {
+        cardContainer {
             VStack(spacing: 6) {
                 HStack(spacing: 5) {
                     Image(systemName: isApproved ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
                         .font(.caption2)
-                        .foregroundColor(isApproved ? .orange : .green)
+                        .foregroundStyle(isApproved ? Color.orange : Color.green)
                     Text(isApproved ? i18n.intentNFTUnlimitHint : i18n.intentNFTRevokeHint)
                         .font(.caption2)
                         .fontWeight(.semibold)
-                        .foregroundColor(isApproved ? .orange : .green)
+                        .foregroundStyle(isApproved ? Color.orange : Color.green)
                 }
                 Text(isApproved ? i18n.intentNFTUnlimit : i18n.intentNFTRevoke)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundColor(isApproved ? .orange : .green)
+                    .foregroundStyle(isApproved ? Color.orange : Color.green)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
             .padding(.vertical, 4)
-            
-            Divider()
-            
+
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
+
             VStack(spacing: 8) {
                 recipientRow(title: i18n.intentSpender, address: operatorAddr, contactName: operatorContact)
                 contractInfoRow(title: i18n.intentNFTContract, address: nftContract)
             }
         }
     }
-    
-    // 6. Permit2 授权 / 撤销卡片 (0x87517c45)
+
+    // 5. Permit2 授权 / 撤销卡片
     private func permit2ApproveCard(
         permit2Contract: String,
         tokenContract: String,
@@ -296,7 +302,7 @@ struct TxIntentView: View {
         isRevoke: Bool,
         isKnown: Bool
     ) -> some View {
-        cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : Color.primary.opacity(0.08)) {
+        cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : nil) {
             VStack(spacing: 6) {
                 if isRevoke {
                     approveRevokeContent(title: i18n.intentPermit2RevokeHint, symbol)
@@ -308,29 +314,31 @@ struct TxIntentView: View {
             }
             .padding(.vertical, 4)
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             VStack(spacing: 8) {
                 recipientRow(title: "授权对象 (Spender)", address: spenderAddr, contactName: spenderContact)
                 contractInfoRow(title: "授权代币 (\(symbol))", address: tokenContract)
-                
+
                 HStack {
                     Text("有效期 (Expiration)")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                     Spacer()
                     Text(expirationText)
                         .font(.caption)
                         .fontWeight(.medium)
-                        .foregroundColor(.primary)
+                        .foregroundStyle(theme.textPrimary)
                 }
 
                 contractInfoRow(title: "Permit2 合约", address: permit2Contract)
             }
         }
     }
-    
-    // 5. 通用智能合约交互卡片
+
+    // 6. 通用智能合约交互卡片
     private func contractInteractionCard(
         contractAddr: String,
         contactName: String?,
@@ -344,27 +352,27 @@ struct TxIntentView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "xmark.octagon.fill")
                             .font(.caption2)
-                            .foregroundColor(.red)
+                            .foregroundStyle(Color.red)
                         Text(i18n.intentSimulationFail)
                             .font(.caption2)
                             .fontWeight(.semibold)
-                            .foregroundColor(.red)
+                            .foregroundStyle(Color.red)
                     }
                     Text(simulationResult.revertReason ?? "Execute Revert")
                         .font(.caption)
                         .fontWeight(.medium)
-                        .foregroundColor(.red)
+                        .foregroundStyle(Color.red)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                 } else if simulationResult.state == .success && !simulationResult.changes.isEmpty {
                     HStack(spacing: 5) {
                         Image(systemName: "sparkles")
                             .font(.caption2)
-                            .foregroundColor(.indigo)
+                            .foregroundStyle(Color.indigo)
                         Text(i18n.intentAssetChangesFormat(selector))
                             .font(.caption2)
                             .fontWeight(.semibold)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                     }
 
                     VStack(spacing: 4) {
@@ -372,16 +380,16 @@ struct TxIntentView: View {
                             HStack(spacing: 6) {
                                 Text("\(item.formattedDelta) \(item.displayTitle)")
                                     .font(.system(size: 18, weight: .bold, design: .rounded))
-                                    .foregroundColor(item.isPositive ? .green : .primary)
+                                    .foregroundStyle(item.isPositive ? Color.green : theme.textPrimary)
 
                                 if item.isUnverified {
                                     Text(i18n.intentTokenUnverified)
                                         .font(.system(size: 9, weight: .medium))
-                                        .foregroundColor(.secondary)
+                                        .foregroundStyle(theme.textSecondary)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 1)
-                                        .background(Color.secondary.opacity(0.12))
-                                        .cornerRadius(4)
+                                        .background(theme.bgElevated)
+                                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                                 }
                             }
                         }
@@ -390,20 +398,22 @@ struct TxIntentView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "cpu.fill")
                             .font(.caption2)
-                            .foregroundColor(.indigo)
+                            .foregroundStyle(Color.indigo)
                         Text(i18n.intentCallContractFormat(selector))
                             .font(.caption2)
                             .fontWeight(.semibold)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                     }
                     Text(ethValue == "0" ? i18n.intentNoTransferFormat(symbol) : i18n.intentETHTransferFormat(ethValue, symbol))
                         .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundColor(.primary)
+                        .foregroundStyle(theme.textPrimary)
                 }
             }
             .padding(.vertical, 4)
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             VStack(spacing: 8) {
                 recipientRow(title: i18n.intentCallContract, address: contractAddr, contactName: contactName)
@@ -415,7 +425,7 @@ struct TxIntentView: View {
     // 统一卡片容器与可复用子行
     @ViewBuilder
     private func cardContainer<Content: View>(
-        borderColor: Color = Color.primary.opacity(0.08),
+        borderColor: Color? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(spacing: 12) {
@@ -423,11 +433,15 @@ struct TxIntentView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(12)
+        .background(theme.bgSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(borderColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(borderColor ?? theme.borderSubtle, lineWidth: 1)
+        )
+        .shadow(
+            color: theme.isDark ? .clear : Color.black.opacity(0.03),
+            radius: 6, x: 0, y: 2
         )
     }
 
@@ -436,12 +450,10 @@ struct TxIntentView: View {
         switch simulationResult.state {
         case .loading:
             HStack(spacing: 6) {
-                ProgressView()
-                    .controlSize(.small)
-                    .scaleEffect(0.75)
+                ThemedProgressView(size: 11)
                 Text(i18n.intentSimulateLoading)
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                 Spacer()
             }
             .padding(.top, 2)
@@ -449,10 +461,10 @@ struct TxIntentView: View {
             HStack(spacing: 5) {
                 Image(systemName: "checkmark.circle")
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                 Text(i18n.intentSimulateNoChanges)
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                 Spacer()
             }
             .padding(.top, 2)
@@ -460,10 +472,10 @@ struct TxIntentView: View {
             HStack(spacing: 5) {
                 Image(systemName: "checkmark.seal")
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                 Text(i18n.intentSimualteEstimated)
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(theme.textSecondary)
                 Spacer()
             }
             .padding(.top, 2)
@@ -477,7 +489,7 @@ struct TxIntentView: View {
         HStack {
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(theme.textSecondary)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 if let name = contactName {
@@ -488,11 +500,11 @@ struct TxIntentView: View {
                             .font(.caption)
                             .fontWeight(.semibold)
                     }
-                    .foregroundColor(.green)
+                    .foregroundStyle(Color.green)
                 }
                 Text("\(address.prefix(6))...\(address.suffix(4))")
                     .font(.system(.caption, design: .monospaced))
-                    .foregroundColor(contactName != nil ? .secondary : .primary)
+                    .foregroundStyle(contactName != nil ? theme.textSecondary : theme.textPrimary)
             }
         }
     }
@@ -502,12 +514,11 @@ struct TxIntentView: View {
         HStack {
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(theme.textSecondary)
             Spacer()
             Text("\(address.prefix(6))...\(address.suffix(4))")
                 .font(.system(.caption, design: .monospaced))
-                .foregroundColor(.secondary)
+                .foregroundStyle(theme.textSecondary)
         }
     }
 }
-

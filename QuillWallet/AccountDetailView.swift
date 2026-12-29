@@ -2,19 +2,17 @@ import SwiftUI
 
 struct AccountDetailView: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var keystore = KeystoreManager.shared
     let account: PublicAccountInfo
     @Binding var isPresented: Bool
     
-    // 重命名编辑状态
     @State private var isEditingName: Bool = false
     @State private var nameInput: String = ""
     @State private var nameErrorMsg: String? = nil
     
-    // 复制地址反馈
     @State private var isAddressCopied: Bool = false
     
-    // 私钥安全导出状态
     @State private var isExportExpanded: Bool = false
     @State private var verifyPasswordInput: String = ""
     @State private var isVerifyingPassword: Bool = false
@@ -22,47 +20,74 @@ struct AccountDetailView: View {
     @State private var keyErrorMsg: String? = nil
     @State private var isKeyCopied: Bool = false
     
-    // 移除账户确认弹窗
     @State private var showDeleteConfirm: Bool = false
     
     private var liveAccount: PublicAccountInfo {
         keystore.accounts.first(where: { $0.id == account.id }) ?? account
     }
     
+    private var isNameSaveDisabled: Bool {
+        nameInput.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+    
+    private var isVerifyDisabled: Bool {
+        verifyPasswordInput.isEmpty || isVerifyingPassword
+    }
+    
     var body: some View {
         VStack(spacing: 0) {
-            // 1. 顶部导航栏
+            // 1. 顶部导航栏（紧凑高度）
             HStack {
                 Button(action: closePage) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .font(.system(size: 12, weight: .semibold))
                         Text(i18n.appNavBack)
+                            .font(.subheadline)
                     }
+                    .foregroundStyle(theme.textPrimary)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconHoverButtonStyle(padding: 2))
                 
                 Spacer()
-                Text(i18n.accountDetailTitle).font(.headline)
+                Text(i18n.accountDetailTitle)
+                    .font(.headline)
+                    .foregroundStyle(theme.textPrimary)
                 Spacer()
-                Text(i18n.appNavBack).hidden()
+                
+                HStack(spacing: 4) {
+                    Image(systemName: "chevron.left")
+                    Text(i18n.appNavBack)
+                }
+                .padding(2)
+                .hidden()
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.secondary.opacity(0.05))
+            .padding(.vertical, 10)
+            .background(theme.bgSurface.opacity(0.6))
             
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
             
-            // 2. 主体内容区（原生分组卡片风格）
+            // 2. 主体内容区
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 14) {
                     accountInfoCard
                     privateKeyExportCard
-                    Divider().opacity(0.3)
+                    
+                    Rectangle()
+                        .fill(theme.divider)
+                        .frame(height: 1)
+                        .padding(.vertical, 2)
+                    
                     deleteAccountButton
                 }
                 .padding(16)
             }
         }
+        .background(theme.bgCanvas)
+        .ignoresSafeArea(.container, edges: .top)
         .onDisappear {
             clearSensitiveMemory()
         }
@@ -77,212 +102,234 @@ struct AccountDetailView: View {
         }
     }
     
-    // MARK: - 卡片一：紧凑优雅的键值分组卡片（名称 + 地址）
+    // MARK: - 卡片一：账户信息分组卡片（名称 + 地址）
     private var accountInfoCard: some View {
-        VStack(spacing: 0) {
-            // 第一行：账户名称（支持就地精致切换编辑）
-            if isEditingName {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        TextField(i18n.accountNameInputHint, text: $nameInput)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.subheadline)
-                        
-                        Button(i18n.appSave) { saveUpdatedName() }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.small)
-                            .disabled(nameInput.trimmingCharacters(in: .whitespaces).isEmpty)
-                        
-                        Button(i18n.appCancel) {
-                            isEditingName = false
-                            nameErrorMsg = nil
+        AdaptiveCard(padding: 0, cornerRadius: 12) {
+            VStack(spacing: 0) {
+                if isEditingName {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 6) {
+                            ThemedTextField(
+                                placeholder: i18n.accountNameInputHint,
+                                text: $nameInput,
+                                font: .subheadline,
+                                useCanvasBackground: true
+                            )
+                            
+                            Button(action: saveUpdatedName) {
+                                Text(i18n.appSave)
+                                    .font(.caption)
+                                    .fontWeight(.semibold)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 7)
+                            }
+                            .buttonStyle(PrimaryButtonStyle(cornerRadius: 7))
+                            .disabled(isNameSaveDisabled)
+                            .opacity(isNameSaveDisabled ? 0.45 : 1.0)
+                            
+                            Button(action: {
+                                isEditingName = false
+                                nameErrorMsg = nil
+                            }) {
+                                Text(i18n.appCancel)
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 7)
+                            }
+                            .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 7))
                         }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        
+                        if let err = nameErrorMsg {
+                            Text(err)
+                                .font(.caption2)
+                                .foregroundStyle(Color.red)
+                        }
                     }
-                    
-                    if let err = nameErrorMsg {
-                        Text(err)
-                            .font(.caption2)
-                            .foregroundColor(.red)
+                    .padding(12)
+                } else {
+                    Button(action: {
+                        nameInput = liveAccount.name
+                        nameErrorMsg = nil
+                        withAnimation(.easeInOut(duration: 0.15)) {
+                            isEditingName = true
+                        }
+                    }) {
+                        HStack {
+                            Text(i18n.accountNameHint)
+                                .font(.subheadline)
+                                .foregroundStyle(theme.textSecondary)
+                            Spacer()
+                            HStack(spacing: 6) {
+                                Text(liveAccount.name)
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(theme.textPrimary)
+                                Image(systemName: "pencil")
+                                    .font(.caption2)
+                                    .foregroundStyle(theme.textSecondary)
+                            }
+                        }
+                        .padding(12)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(12)
-            } else {
-                Button(action: {
-                    nameInput = liveAccount.name
-                    nameErrorMsg = nil
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        isEditingName = true
-                    }
-                }) {
+                
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(height: 1)
+                    .padding(.horizontal, 12)
+                
+                Button(action: copyFullAddress) {
                     HStack {
-                        Text(i18n.accountNameHint)
+                        Text(i18n.accountAddressHint)
                             .font(.subheadline)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(theme.textSecondary)
                         Spacer()
                         HStack(spacing: 6) {
-                            Text(liveAccount.name)
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.primary)
-                            Image(systemName: "pencil")
+                            Text("\(liveAccount.address.prefix(8))...\(liveAccount.address.suffix(6))")
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(isAddressCopied ? Color.green : theme.textPrimary)
+                            
+                            Image(systemName: isAddressCopied ? "checkmark" : "doc.on.doc")
                                 .font(.caption2)
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(isAddressCopied ? Color.green : theme.textSecondary)
                         }
                     }
                     .padding(12)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .help(i18n.appCopyAddress)
             }
-            
-            Divider()
-                .padding(.horizontal, 12)
-            
-            // 第二行：以太坊地址（点击整行一键复制完整 42 位地址）
-            Button(action: copyFullAddress) {
-                HStack {
-                    Text(i18n.accountAddressHint)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    HStack(spacing: 6) {
-                        Text("\(liveAccount.address.prefix(8))...\(liveAccount.address.suffix(6))")
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundColor(isAddressCopied ? .green : .primary)
-                        
-                        Image(systemName: isAddressCopied ? "checkmark" : "doc.on.doc")
-                            .font(.caption2)
-                            .foregroundColor(isAddressCopied ? .green : .secondary)
-                    }
-                }
-                .padding(12)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help(i18n.appCopyAddress)
         }
-        .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(8)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.08), lineWidth: 1))
     }
     
-    
-    // - 卡片二：克制干净的私钥导出卡片（点击行展开验密，零啰嗦文案）
+    // MARK: - 卡片二：私钥安全导出卡片
     private var privateKeyExportCard: some View {
-        VStack(spacing: 0) {
-            // 顶部整行按钮（展开 / 收起并清零私钥）
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    if isExportExpanded {
-                        clearSensitiveMemory()
-                        isExportExpanded = false
-                    } else {
-                        isExportExpanded = true
-                    }
-                }
-            }) {
-                HStack(spacing: 8) {
-                    Image(systemName: "key.fill")
-                        .font(.subheadline)
-                        .foregroundColor(.primary)
-                    Text(i18n.accountExportKey)
-                        .font(.subheadline)
-                        .foregroundColor(.primary)
-                    Spacer()
-                    Image(systemName: isExportExpanded ? "chevron.up" : "chevron.right")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-                .padding(12)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            // 展开区：密码核验 或 明文私钥展示
-            if isExportExpanded {
-                Divider()
-                    .padding(.horizontal, 12)
-
-                VStack(alignment: .leading, spacing: 10) {
-                    if let privKey = revealedPrivateKey {
-                        // 1. 简短红字安全警示
-                        HStack(spacing: 4) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                            Text(i18n.accountExportWarn)
+        AdaptiveCard(padding: 0, cornerRadius: 12) {
+            VStack(spacing: 0) {
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        if isExportExpanded {
+                            clearSensitiveMemory()
+                            isExportExpanded = false
+                        } else {
+                            isExportExpanded = true
                         }
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.red)
-
-                        // 2. 私钥展示框
-                        Text(privKey)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundColor(.primary)
-                            .textSelection(.enabled)
-                            .padding(8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.secondary.opacity(0.08))
-                            .cornerRadius(8)
-
-                        // 3. 复制私钥按钮
-                        Button(action: { copyPrivateKey(privKey) }) {
+                    }
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "key.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(theme.textPrimary)
+                        Text(i18n.accountExportKey)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                            .foregroundStyle(theme.textPrimary)
+                        Spacer()
+                        Image(systemName: isExportExpanded ? "chevron.up" : "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(theme.textSecondary)
+                    }
+                    .padding(12)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                
+                if isExportExpanded {
+                    Rectangle()
+                        .fill(theme.divider)
+                        .frame(height: 1)
+                        .padding(.horizontal, 12)
+                    
+                    VStack(alignment: .leading, spacing: 10) {
+                        if let privKey = revealedPrivateKey {
                             HStack(spacing: 4) {
-                                Image(systemName: isKeyCopied ? "checkmark" : "doc.on.doc")
-                                Text(isKeyCopied ? i18n.accountCopied : i18n.accountCopyAddress)
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                Text(i18n.accountExportWarn)
                             }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .tint(isKeyCopied ? .green : .accentColor)
-
-                    } else {
-                        // 密码验证输入框
-                        SecureField(i18n.accountRevealHint, text: $verifyPasswordInput)
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit { verifyAndRevealPrivateKey() }
-
-                        if let err = keyErrorMsg {
-                            Text(err)
-                                .font(.caption2)
-                                .foregroundColor(.red)
-                        }
-
-                        Button(action: verifyAndRevealPrivateKey) {
-                            if isVerifyingPassword {
-                                ProgressView().controlSize(.small)
-                                    .frame(maxWidth: .infinity)
-                            } else {
-                                Text(i18n.accountRevealConfirm)
-                                    .frame(maxWidth: .infinity)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Color.red)
+                            
+                            Text(privKey)
+                                .font(.system(size: 11, design: .monospaced))
+                                .foregroundStyle(theme.textPrimary)
+                                .textSelection(.enabled)
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(theme.bgCanvas)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(theme.borderSubtle, lineWidth: 1)
+                                )
+                            
+                            Button(action: { copyPrivateKey(privKey) }) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: isKeyCopied ? "checkmark" : "doc.on.doc")
+                                    Text(isKeyCopied ? i18n.accountCopied : i18n.accountCopyAddress)
+                                }
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(isKeyCopied ? Color.green : theme.textPrimary)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 30)
                             }
+                            .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 8))
+                            
+                        } else {
+                            ThemedSecureField(
+                                placeholder: i18n.accountRevealHint,
+                                text: $verifyPasswordInput
+                            ) {
+                                verifyAndRevealPrivateKey()
+                            }
+                            
+                            if let err = keyErrorMsg {
+                                Text(err)
+                                    .font(.caption2)
+                                    .foregroundStyle(Color.red)
+                            }
+                            
+                            Button(action: verifyAndRevealPrivateKey) {
+                                Group {
+                                    if isVerifyingPassword {
+                                        ThemedProgressView(size: 13, color: theme.primaryBtnText)
+                                    } else {
+                                        Text(i18n.accountRevealConfirm)
+                                            .font(.caption)
+                                            .fontWeight(.semibold)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 30)
+                            }
+                            .buttonStyle(PrimaryButtonStyle(cornerRadius: 8))
+                            .disabled(isVerifyDisabled)
+                            .opacity(isVerifyDisabled ? 0.45 : 1.0)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
-                        .disabled(verifyPasswordInput.isEmpty || isVerifyingPassword)
                     }
+                    .padding(12)
                 }
-                .padding(12)
             }
         }
-        .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(8)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.08), lineWidth: 1))
     }
-
+    
     // MARK: - 底部：独立移除账户按钮
     private var deleteAccountButton: some View {
         Button(action: {
             showDeleteConfirm = true
         }) {
             Text(i18n.accountDeleteComfirm)
-                .foregroundColor(.red)
+                .font(.subheadline)
+                .fontWeight(.medium)
+                .foregroundStyle(Color.red)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .padding(.vertical, 10)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 10))
     }
 
     // MARK: - 业务逻辑方法

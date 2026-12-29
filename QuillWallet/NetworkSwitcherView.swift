@@ -2,12 +2,14 @@ import SwiftUI
 
 struct NetworkDropdownCard: View {
     @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var server: WalletWSServer
     @Binding var isPresented: Bool
     var onOpenManagement: () -> Void
 
     @ObservedObject private var datastore = DatastoreManager.shared
     @State private var searchText: String = ""
+    @State private var isManageHovered: Bool = false
 
     private var filteredChains: [ChainConfig] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -22,32 +24,20 @@ struct NetworkDropdownCard: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // 1. 顶部搜索框（完全对齐 NetworkManagementView 搜索栏样式）
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+            
+            // 1. 顶部搜索框
+            ThemedSearchField(
+                placeholder: i18n.networkSwitcherSearchHint,
+                text: $searchText
+            )
+            .padding(.top, 14)       // 增加顶部留白，消除贴边感
+            .padding(.horizontal, 10)
+            .padding(.bottom, 10)
+            
 
-                TextField(i18n.networkSwitcherSearchHint, text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.caption)
-
-                if !searchText.isEmpty {
-                    Button(action: { searchText = "" }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(Color.secondary.opacity(0.1))
-            .cornerRadius(8)
-            .padding(10)
-
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
             // 2. 网络列表
             ScrollView(showsIndicators: false) {
@@ -66,9 +56,11 @@ struct NetworkDropdownCard: View {
             }
             .frame(maxHeight: 300)
 
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
 
-            // 3. 底部快捷管理入口（与列表样式统一）
+            // 3. 底部快捷管理入口
             Button(action: {
                 closeDropdown()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
@@ -84,22 +76,21 @@ struct NetworkDropdownCard: View {
                         .font(.caption)
                         .fontWeight(.medium)
                 }
-                .foregroundColor(.accentColor)
+                .foregroundStyle(theme.textPrimary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
-                .background(Color.secondary.opacity(0.04))
+                .background(
+                    theme.isDark
+                        ? Color.white.opacity(isManageHovered ? 0.05 : 0.02)
+                        : Color.black.opacity(isManageHovered ? 0.04 : 0.015)
+                )
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onHover { isManageHovered = $0 }
         }
         .frame(maxWidth: 290)
-        .background(Color(nsColor: .controlBackgroundColor))
-        .cornerRadius(10)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(Color.primary.opacity(0.1), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 6)
+        .popoverCardStyle(cornerRadius: 12)
     }
 
     private func selectChain(_ chain: ChainConfig) {
@@ -116,32 +107,37 @@ struct NetworkDropdownCard: View {
 }
 
 private struct NetworkDropdownRow: View {
+    @ObservedObject private var theme = ThemeManager.shared
     let chain: ChainConfig
     let isSelected: Bool
     let onSelect: () -> Void
+    @State private var isHovered: Bool = false
 
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 10) {
                 Circle()
-                    .fill(isSelected ? Color.green.opacity(0.15) : Color.secondary.opacity(0.1))
+                    .fill(isSelected ? theme.brandAccent.opacity(0.16) : theme.bgElevated)
                     .frame(width: 26, height: 26)
                     .overlay(
+                        Circle().strokeBorder(theme.borderSubtle, lineWidth: 1)
+                    )
+                    .overlay(
                         Image(systemName: "point.3.connected.trianglepath.dotted")
-                            .font(.system(size: 10))
-                            .foregroundColor(isSelected ? .green : .secondary)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(isSelected ? theme.brandAccent : theme.textSecondary)
                     )
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(chain.name)
                         .font(.caption)
                         .fontWeight(isSelected ? .semibold : .medium)
-                        .foregroundColor(.primary)
+                        .foregroundStyle(theme.textPrimary)
                         .lineLimit(1)
 
                     Text("ID: \(chain.chainId) · \(chain.symbol)")
                         .font(.system(size: 9, design: .monospaced))
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(theme.textSecondary)
                 }
 
                 Spacer()
@@ -149,16 +145,15 @@ private struct NetworkDropdownRow: View {
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.caption)
-                        .foregroundColor(.green)
+                        .foregroundStyle(theme.brandAccent)
                 }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(isSelected ? Color.secondary.opacity(0.08) : Color.clear)
-            .cornerRadius(8)
             .contentShape(Rectangle())
+            .selectableRowStyle(isSelected: isSelected, isHovered: isHovered, cornerRadius: 8)
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 }
-
