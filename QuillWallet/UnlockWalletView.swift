@@ -30,7 +30,7 @@ struct UnlockWalletView: View {
                     .fill(theme.brandAccent.opacity(0.14))
                     .frame(width: 58, height: 58)
                     .overlay(
-                        Circle().strokeBorder(theme.brandAccent.opacity(0.25), lineWidth: 1)
+                        Circle().strokeBorder(theme.brandAccent.opacity(0.05), lineWidth: 0.5)
                     )
                     .overlay(
                         Image(systemName: isCreatingNewVault ? "shield.checkerboard" : "lock.shield.fill")
