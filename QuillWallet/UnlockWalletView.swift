@@ -2,6 +2,7 @@ import SwiftUI
 import LocalAuthentication
 
 struct UnlockWalletView: View {
+    @ObservedObject private var usbMonitor = USBStorageMonitor.shared
     @ObservedObject private var i18n = I18n.shared
     @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject var server: WalletWSServer
@@ -22,6 +23,10 @@ struct UnlockWalletView: View {
     
     var body: some View {
         VStack(spacing: 20) {
+            VStack{
+                USBModeSwitchCard()
+            }.padding(.top, 16)
+            
             Spacer()
             
             // 1. 顶部品牌安全图标与标题
@@ -73,7 +78,7 @@ struct UnlockWalletView: View {
                 }
                 
                 if let err = errorMessage {
-                    Text(err)
+                    Text(formatError(err))
                         .font(.caption2)
                         .foregroundStyle(Color.red)
                         .multilineTextAlignment(.center)
@@ -126,6 +131,21 @@ struct UnlockWalletView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.bgCanvas)
         .ignoresSafeArea(.container, edges: .top)
+    }
+    
+    // format error string
+    private func formatError(_ message: String) -> String {
+        let permissionKeywords = [
+            "permission to view",   // 英文系统：读取无权限
+            "permission to save",   // 英文系统：写入无权限
+            "permission denied",    // 底层 POSIX 无权限
+            "没有权限"               // 中文系统：读写无权限
+        ]
+        let lowercased = message.lowercased()
+        if permissionKeywords.contains(where: { lowercased.contains($0) }) {
+            return i18n.lockUSBAccessWarn
+        }
+        return message
     }
     
     // MARK: - 核心创建与解锁逻辑
@@ -224,5 +244,40 @@ struct UnlockWalletView: View {
             }
         }
     }
+    
+    @ViewBuilder
+    private func USBModeSwitchCard() -> some View {
+        if usbMonitor.isUSBAvailable {
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle(isOn: Binding(
+                    get: { keystore.isUSBMode },
+                    set: { enabled in
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            if enabled {
+                                keystore.initUSBMode()
+                            } else {
+                                keystore.initLocalMode()
+                            }
+                        }
+                    }
+                )) {
+                    Label(i18n.lockUSBModeTitle, systemImage: "externaldrive.fill")
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(theme.textPrimary)
+                }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(theme.brandAccent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                
+                Text(i18n.lockUSBModeSubtitle)
+                    .font(.caption2)
+                    .foregroundStyle(theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(0)
+            .frame(width: 240)
+        }
+    }
 }
-

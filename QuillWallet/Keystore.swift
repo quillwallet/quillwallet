@@ -18,11 +18,14 @@ private struct VaultAccountRecord: Codable {
 final class KeystoreManager: ObservableObject {
     static let shared = KeystoreManager()
     
+    // USB Mode: 把key存储到 USB 设备
+    @Published private(set) var isUSBMode: Bool = false
+    
     // 内存中只保留不含私钥的公开账户列表
     @Published private(set) var accounts: [PublicAccountInfo] = []
     @Published var activeAccountID: UUID? {
         didSet {
-            if let id = activeAccountID {
+            if !isUSBMode, let id = activeAccountID {
                 UserDefaults.standard.set(id.uuidString, forKey: "quill_active_account_id")
             }
         }
@@ -32,8 +35,8 @@ final class KeystoreManager: ObservableObject {
     private var unlockedMasterKeyHex: String?
     
     private let fileManager = FileManager.default
-    private let keyBinURL: URL
-    private let dataBinURL: URL
+    private var keyBinURL: URL  = URL(fileURLWithPath: "")
+    private var dataBinURL: URL = URL(fileURLWithPath: "")
     
     var hasInitializedVault: Bool {
         fileManager.fileExists(atPath: keyBinURL.path)
@@ -48,6 +51,38 @@ final class KeystoreManager: ObservableObject {
     }
     
     private init() {
+        initLocalMode()
+    }
+    
+    /// 开启 USB Mode
+    @discardableResult
+    func initUSBMode() -> Bool {
+        guard let usbRoot = USBStorageMonitor.shared.usbVolumeURL else {
+            return false
+        }
+        
+        let vaultDir = usbRoot.appendingPathComponent(".quill", isDirectory: true)
+        do {
+            if !fileManager.fileExists(atPath: vaultDir.path) {
+                try fileManager.createDirectory(at: vaultDir, withIntermediateDirectories: true)
+            }
+        } catch {
+            // 用户拒绝可移动宗卷访问权限或写入失败时，不进入 USB 模式
+            return false
+        }
+        
+        lock()
+        isUSBMode = true
+        self.keyBinURL = vaultDir.appendingPathComponent("key.bin")
+        self.dataBinURL = vaultDir.appendingPathComponent("data.bin")
+        self.activeAccountID = nil
+        return true
+    }
+    
+    /// 收到 USB 拔出通知时调用
+    func initLocalMode() {
+        lock()
+        self.isUSBMode = false
         let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let vaultDir = appSupport.appendingPathComponent("QuillWallet", isDirectory: true)
         if !fileManager.fileExists(atPath: vaultDir.path) {
@@ -59,6 +94,8 @@ final class KeystoreManager: ObservableObject {
         
         if let savedIDStr = UserDefaults.standard.string(forKey: "quill_active_account_id") {
             self.activeAccountID = UUID(uuidString: savedIDStr)
+        } else {
+            self.activeAccountID = nil
         }
     }
     

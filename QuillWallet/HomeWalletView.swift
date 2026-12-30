@@ -10,6 +10,7 @@ struct TokenAsset: Identifiable {
 }
 
 struct HomeWalletView: View {
+    @ObservedObject private var keystore = KeystoreManager.shared
     @ObservedObject private var theme = ThemeManager.shared
     @ObservedObject private var i18n = I18n.shared
     @ObservedObject var server: WalletWSServer
@@ -142,6 +143,9 @@ struct HomeWalletView: View {
                 .buttonStyle(SecondaryPillButtonStyle(cornerRadius: 14))
 
                 Spacer()
+                
+                // USB mode
+                USBModeStatusBadge()
 
                 Button(action: {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
@@ -154,6 +158,7 @@ struct HomeWalletView: View {
                         Text(i18n.homeAccountManage)
                             .font(.caption)
                             .fontWeight(.medium)
+                            .lineLimit(1)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
@@ -417,6 +422,38 @@ struct HomeWalletView: View {
                 .padding(.top, 2)
             }
             .frame(maxWidth: .infinity)
+        }
+    }
+    
+    @ViewBuilder
+    private func USBModeStatusBadge() -> some View {
+        if keystore.isUSBMode {
+            Menu {
+                if let usbURL = USBStorageMonitor.shared.usbVolumeURL {
+                    Button {
+                        do {
+                            try NSWorkspace.shared.unmountAndEjectDevice(at: usbURL)
+                        } catch {
+                            print("Eject USB fail: \(error.localizedDescription)")
+                        }
+                    } label: {
+                        Label(i18n.homeExitUSB, systemImage: "eject.fill")
+                    }
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text("USB")
+                        .font(.caption2)
+                        .fontWeight(.medium)
+                }
+                .foregroundStyle(theme.brandAccent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(theme.brandAccent.opacity(0.12))
+                .clipShape(Capsule())
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
         }
     }
 }

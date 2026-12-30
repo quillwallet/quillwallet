@@ -86,6 +86,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         
         // update lock state
         observeLockState()
+        
+        // USB 断开，立刻锁屏
+        NotificationCenter.default.addObserver(
+            forName: .usbDeviceDidUnmount,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let server = self?.server else { return }
+            Task { @MainActor in
+                guard KeystoreManager.shared.isUSBMode else { return }
+                
+                // 1. 切回本地模式
+                KeystoreManager.shared.initLocalMode()
+                
+                // 2. 立刻锁屏
+                server.lockSession()
+            }
+        }
     }
     
     private func observeLockState() {

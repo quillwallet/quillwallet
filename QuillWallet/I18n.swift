@@ -40,6 +40,9 @@ final class I18n: ObservableObject {
     var lockWeakPasswordWarn = ""
     var lockPasswordMatchWarn = ""
     var lockTouchIdDisabled = ""
+    var lockUSBModeTitle = ""
+    var lockUSBModeSubtitle = ""
+    var lockUSBAccessWarn = ""
     
     // - Home Screen
     var homeAccountManage = ""
@@ -52,6 +55,7 @@ final class I18n: ObservableObject {
     var homeEmptyHint = ""
     var homeImportHint = ""
     var homeImportConfirm = ""
+    var homeExitUSB = ""
     
     // Network Switcher
     var networkSwitcherTitle = ""
@@ -385,6 +389,9 @@ final class I18n: ObservableObject {
         lockWeakPasswordWarn = "For asset security, please use at least 6 characters"
         lockPasswordMatchWarn = "Passwords do not match"
         lockTouchIdDisabled = "Touch ID is unavailable or disabled on this device"
+        lockUSBModeTitle = "USB Mode"
+        lockUSBModeSubtitle = "Store your wallet on USB storage for offline key management."
+        lockUSBAccessWarn = "USB access denied. Enable Removable Volumes in System Settings > Privacy & Security > Files and Folders."
         
         homeAccountManage = "Accounts"
         homeSetting = "Security & Settings"
@@ -396,6 +403,7 @@ final class I18n: ObservableObject {
         homeEmptyHint = "No Wallet Accounts"
         homeImportHint = "Import a private key to manage assets and connect to DApps"
         homeImportConfirm = "Import Account"
+        homeExitUSB = "Eject USB Safely"
         
         networkSwitcherTitle = "Select Network"
         networkSwitcherSearchHint = "Search network or Chain ID"
@@ -688,6 +696,9 @@ final class I18n: ObservableObject {
         lockWeakPasswordWarn = "为了资产安全，锁屏密码请至少设置 6 位"
         lockPasswordMatchWarn = "两次输入的密码不一致"
         lockTouchIdDisabled = "当前设备不支持或未开启 Touch ID"
+        lockUSBModeTitle = "USB 模式"
+        lockUSBModeSubtitle = "在 USB 存储中创建钱包，方便私钥的离线管理."
+        lockUSBAccessWarn = "无法访问 USB 存储，请在「系统设置 → 隐私与安全性 → 文件和文件夹」中允许访问可移动宗卷."
         
         homeAccountManage = "管理账户"
         homeSetting = "安全与设置"
@@ -699,6 +710,7 @@ final class I18n: ObservableObject {
         homeEmptyHint = "暂无钱包账户"
         homeImportHint = "导入私钥以管理资产与连接 DApp"
         homeImportConfirm = "导入账户"
+        homeExitUSB = "安全推出USB设备"
         
         networkSwitcherTitle = "切换网络"
         networkSwitcherSearchHint = "搜索网络或 Chain ID"
