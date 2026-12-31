@@ -16,6 +16,11 @@ Quill Wallet is a lightweight, local-first crypto wallet for Ethereum and EVM-co
 
 Note: Only private key import is currently supported (creating or importing wallets via mnemonic seed phrases is not yet available).
 
+**🔐 USB Mode** — Turn any USB drive into a hardware-like cold wallet
+
+Plug in any USB storage device to enable USB Mode in Quill Wallet. You can create and use an isolated wallet directly on the drive just like a regular local wallet. Ejecting the USB drive automatically locks the wallet, keeping your private keys safely offline with zero traces left on your Mac.
+
+
 ## License
 
 **All Rights Reserved** — Copyright (c) 2026 Quill Wallet
