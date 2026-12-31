@@ -29,101 +29,10 @@ struct UnlockWalletView: View {
             
             Spacer()
             
-            // 1. 顶部品牌安全图标与标题
-            VStack(spacing: 10) {
-                Circle()
-                    .fill(theme.brandAccent.opacity(0.14))
-                    .frame(width: 58, height: 58)
-                    .overlay(
-                        Circle().strokeBorder(theme.brandAccent.opacity(0.05), lineWidth: 0.5)
-                    )
-                    .overlay(
-                        Image(systemName: isCreatingNewVault ? "shield.checkerboard" : "lock.shield.fill")
-                            .font(.system(size: 26, weight: .medium))
-                            .foregroundStyle(theme.brandAccent)
-                    )
-                
-                Text(isCreatingNewVault ? i18n.lockCreateWallet : i18n.appName)
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundStyle(theme.textPrimary)
-                
-                Text(isCreatingNewVault ? i18n.lockCreateHint : i18n.lockOpenHint)
-                    .font(.caption)
-                    .foregroundStyle(theme.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 28)
-            }
-            
-            // 2. 密码输入表单区
-            VStack(spacing: 10) {
-                ThemedSecureField(
-                    placeholder: isCreatingNewVault ? i18n.lockNewPassword : i18n.lockInputPassword,
-                    text: $password
-                ) {
-                    if !isCreatingNewVault { handleAction() }
-                }
-                .frame(width: 240)
-                .disabled(isProcessing)
-                
-                if isCreatingNewVault {
-                    ThemedSecureField(
-                        placeholder: i18n.lockConfirmPassword,
-                        text: $confirmPassword
-                    ) {
-                        handleAction()
-                    }
-                    .frame(width: 240)
-                    .disabled(isProcessing)
-                }
-                
-                if let err = errorMessage {
-                    Text(formatError(err))
-                        .font(.caption2)
-                        .foregroundStyle(Color.red)
-                        .multilineTextAlignment(.center)
-                        .frame(width: 240)
-                }
-            }
-            
-            // 3. 主操作按钮（创建或解锁）
-            VStack(spacing: 12) {
-                Button(action: handleAction) {
-                    Group {
-                        if isProcessing {
-                            HStack(spacing: 6) {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .tint(theme.primaryBtnText)
-                                Text(isCreatingNewVault ? i18n.lockCreating : i18n.lockUnlocking)
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                            }
-                        } else {
-                            Text(isCreatingNewVault ? i18n.lockCreateConfirm : i18n.lockUnlockConfirm)
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-                        }
-                    }
-                    .frame(width: 240, height: 34)
-                }
-                .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
-                .disabled(isSubmitDisabled)
-                .opacity(isSubmitDisabled ? 0.45 : 1.0)
-                
-                // Touch ID 快捷入口
-                if !isCreatingNewVault && hasSavedBiometricPassword {
-                    Button(action: unlockWithTouchID) {
-                        Label(i18n.lockUseTouchId, systemImage: "touchid")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .foregroundStyle(theme.textSecondary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                    }
-                    .buttonStyle(IconHoverButtonStyle())
-                    .disabled(isProcessing)
-                }
+            if isCreatingNewVault {
+                CreateWalletCard()
+            } else {
+                UnlockWalletCard()
             }
             
             Spacer()
@@ -131,6 +40,205 @@ struct UnlockWalletView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.bgCanvas)
         .ignoresSafeArea(.container, edges: .top)
+    }
+    
+    @ViewBuilder
+    private func UnlockWalletCard() -> some View {
+        // 1. 顶部品牌安全图标与标题
+        VStack(spacing: 10) {
+            Circle()
+                .fill(theme.brandAccent.opacity(0.14))
+                .frame(width: 58, height: 58)
+                .overlay(
+                    Circle().strokeBorder(theme.brandAccent.opacity(0.05), lineWidth: 0.5)
+                )
+                .overlay(
+                    Image(systemName: "lock.shield.fill")
+                        .font(.system(size: 26, weight: .medium))
+                        .foregroundStyle(theme.brandAccent)
+                )
+            
+            Text(i18n.appName)
+                .font(.title3)
+                .fontWeight(.bold)
+                .foregroundStyle(theme.textPrimary)
+            
+            Text(i18n.lockOpenHint)
+                .font(.caption)
+                .foregroundStyle(theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 28)
+        }
+        
+        // 2. 密码输入表单区
+        VStack(spacing: 10) {
+            ThemedSecureField(
+                placeholder: i18n.lockInputPassword,
+                text: $password
+            ) {
+                handleActionUnlock()
+            }
+            .frame(width: 240)
+            .disabled(isProcessing)
+            
+            if let err = errorMessage {
+                Text(formatError(err))
+                    .font(.caption2)
+                    .foregroundStyle(Color.red)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 240)
+            }
+        }
+        
+        // 3. 主操作按钮（创建或解锁）
+        VStack(spacing: 12) {
+            Button(action: handleActionUnlock ) {
+                Group {
+                    if isProcessing {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(theme.primaryBtnText)
+                            Text(i18n.lockUnlocking)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                        }
+                    } else {
+                        Text(i18n.lockUnlockConfirm)
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                    }
+                }
+                .frame(width: 240, height: 34)
+            }
+            .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+            .disabled(isSubmitDisabled)
+            .opacity(isSubmitDisabled ? 0.45 : 1.0)
+            
+            // Touch ID 快捷入口
+            if hasSavedBiometricPassword {
+                Button(action: unlockWithTouchID) {
+                    Label(i18n.lockUseTouchId, systemImage: "touchid")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(theme.textSecondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(IconHoverButtonStyle())
+                .disabled(isProcessing)
+            }
+        }
+        
+    }
+    
+    private func handleActionUnlock() {
+        errorMessage = nil
+        isProcessing = true
+        let inputPass = password
+
+        Task {
+            defer {
+                DispatchQueue.main.async { self.isProcessing = false }
+            }
+
+            do {
+                try await keystore.unlockEnvelope(password: inputPass)
+                
+                savePasswordForTouchID(inputPass)
+                await MainActor.run {
+                    self.resetStateAndUnlock()
+                }
+            } catch {
+                await MainActor.run {
+                    self.errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+    
+    @ViewBuilder
+    private func CreateWalletCard() -> some View {
+        // 1. 顶部品牌安全图标与标题
+        VStack(spacing: 10) {
+            Circle()
+                .fill(theme.brandAccent.opacity(0.14))
+                .frame(width: 58, height: 58)
+                .overlay(
+                    Circle().strokeBorder(theme.brandAccent.opacity(0.05), lineWidth: 0.5)
+                )
+                .overlay(
+                    Image(systemName: "shield.checkerboard")
+                        .font(.system(size: 26, weight: .medium))
+                        .foregroundStyle(theme.brandAccent)
+                )
+            
+            Text(i18n.lockCreateWallet)
+                .font(.title3)
+                .fontWeight(.bold)
+                .foregroundStyle(theme.textPrimary)
+            
+            Text(i18n.lockCreateHint)
+                .font(.caption)
+                .foregroundStyle(theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 28)
+        }
+        
+        // 2. 密码输入表单区
+        VStack(spacing: 10) {
+            ThemedSecureField(
+                placeholder: i18n.lockNewPassword,
+                text: $password
+            ) {
+                handleActionCreate()
+            }
+            .frame(width: 240)
+            .disabled(isProcessing)
+            
+            ThemedSecureField(
+                placeholder: i18n.lockConfirmPassword,
+                text: $confirmPassword
+            ) {
+                handleActionCreate()
+            }
+            .frame(width: 240)
+            .disabled(isProcessing)
+            
+            if let err = errorMessage {
+                Text(formatError(err))
+                    .font(.caption2)
+                    .foregroundStyle(Color.red)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 240)
+            }
+        }
+        
+        // 3. 主操作按钮（创建或解锁）
+        VStack(spacing: 12) {
+            Button(action: handleActionCreate ) {
+                Group {
+                    if isProcessing {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(theme.primaryBtnText)
+                            Text(i18n.lockCreating)
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                        }
+                    } else {
+                        Text(i18n.lockCreateConfirm )
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                    }
+                }
+                .frame(width: 240, height: 34)
+            }
+            .buttonStyle(PrimaryButtonStyle(cornerRadius: 9))
+            .disabled(isSubmitDisabled)
+            .opacity(isSubmitDisabled ? 0.45 : 1.0)
+        }
     }
     
     // format error string
@@ -150,18 +258,16 @@ struct UnlockWalletView: View {
     
     // MARK: - 核心创建与解锁逻辑
 
-    private func handleAction() {
+    private func handleActionCreate() {
         errorMessage = nil
-
-        if isCreatingNewVault {
-            guard password.count >= 6 else {
-                errorMessage = i18n.lockWeakPasswordWarn
-                return
-            }
-            guard password == confirmPassword else {
-                errorMessage = i18n.lockPasswordMatchWarn
-                return
-            }
+        
+        guard password.count >= 6 else {
+            errorMessage = i18n.lockWeakPasswordWarn
+            return
+        }
+        guard password == confirmPassword else {
+            errorMessage = i18n.lockPasswordMatchWarn
+            return
         }
 
         isProcessing = true
@@ -173,19 +279,10 @@ struct UnlockWalletView: View {
             }
 
             do {
-                if isCreatingNewVault {
-                    try await keystore.createEnvelope(password: inputPass)
-                } else {
-                    try await keystore.unlockEnvelope(password: inputPass)
-                }
-
-                savePasswordForTouchID(inputPass)
-
+                try await keystore.createEnvelope(password: inputPass)
+                
                 await MainActor.run {
-                    self.password = ""
-                    self.confirmPassword = ""
-                    self.server.isUnlocked = true
-                    self.server.resetAutoLockTimer()
+                    self.resetStateAndUnlock()
                 }
             } catch {
                 await MainActor.run {
@@ -193,6 +290,13 @@ struct UnlockWalletView: View {
                 }
             }
         }
+    }
+    
+    private func resetStateAndUnlock() {
+        self.password = ""
+        self.confirmPassword = ""
+        self.server.isUnlocked = true
+        self.server.resetAutoLockTimer()
     }
 
     // MARK: - Touch ID 生物识别辅助
@@ -239,7 +343,7 @@ struct UnlockWalletView: View {
                let savedPass = String(data: data, encoding: .utf8) {
                 DispatchQueue.main.async {
                     self.password = savedPass
-                    self.handleAction()
+                    self.handleActionUnlock()
                 }
             }
         }
