@@ -84,7 +84,7 @@ final class KeystoreManager: ObservableObject {
         lock()
         self.isUSBMode = false
         let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let vaultDir = appSupport.appendingPathComponent("QuillWallet", isDirectory: true)
+        let vaultDir = appSupport.appendingPathComponent("QuillWallet/.quill", isDirectory: true)
         if !fileManager.fileExists(atPath: vaultDir.path) {
             try? fileManager.createDirectory(at: vaultDir, withIntermediateDirectories: true)
         }
