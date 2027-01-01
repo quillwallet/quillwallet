@@ -295,8 +295,7 @@ struct UnlockWalletView: View {
     private func resetStateAndUnlock() {
         self.password = ""
         self.confirmPassword = ""
-        self.server.isUnlocked = true
-        self.server.resetAutoLockTimer()
+        self.server.unlockSession()
     }
 
     // MARK: - Touch ID 生物识别辅助

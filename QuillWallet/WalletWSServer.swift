@@ -91,12 +91,11 @@ class WalletWSServer: ObservableObject {
     func unlockSession() {
         isUnlocked = true
         resetAutoLockTimer()
-    
-        // clear memory
-        KeystoreManager.shared.lock()
     }
 
     func lockSession() {
+        // clear memory
+        KeystoreManager.shared.lock()
         isUnlocked = false
         autoLockWorkItem?.cancel()
     }
