@@ -163,14 +163,14 @@ struct TxIntentView: View {
         isRevoke: Bool,
         isKnown: Bool
     ) -> some View {
-        cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : nil) {
+        cardContainer(borderColor: nil) {
             VStack(spacing: 6) {
                 if isRevoke {
-                    approveRevokeContent(title: i18n.intentRevokeHint, symbol)
+                    approveRevokeContent(title: i18n.intentERC20ApprovalHint, symbol)
                 } else if isUnlimited {
-                    approveUnlimitContent(title: i18n.intentUnlimitHint, symbol)
+                    approveUnlimitContent(title: i18n.intentERC20ApprovalHint, symbol)
                 } else {
-                    approveLimitedContent(title: i18n.intentLimitedHint, symbol, allowance, isKnown)
+                    approveLimitedContent(title: i18n.intentERC20ApprovalHint, symbol, allowance, isKnown)
                 }
                 if let onEdit = onEditAllowance {
                     Button(action: onEdit) {
@@ -223,27 +223,27 @@ struct TxIntentView: View {
         HStack(spacing: 5) {
             Image(systemName: "exclamationmark.shield.fill")
                 .font(.caption2)
-                .foregroundStyle(Color.red)
+                .foregroundStyle(Color.orange)
             Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
-                .foregroundStyle(Color.red)
+                .foregroundStyle(Color.orange)
         }
         Text(i18n.intentUnlimitFormat(symbol))
             .font(.system(size: 22, weight: .bold, design: .rounded))
-            .foregroundStyle(Color.red)
+            .foregroundStyle(Color.orange)
     }
 
     @ViewBuilder
     private func approveLimitedContent(title: String, _ symbol: String, _ allowance: String, _ isKnown: Bool) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: "key.fill")
+            Image(systemName: "checkmark.shield.fill")
                 .font(.caption2)
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(theme.textSecondary)
             Text(title)
                 .font(.caption2)
                 .fontWeight(.semibold)
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(theme.textSecondary)
         }
         Text(i18n.intentAllowanceFormat(allowance, symbol))
             .font(.system(size: 22, weight: .bold, design: .rounded))
@@ -262,17 +262,17 @@ struct TxIntentView: View {
         cardContainer {
             VStack(spacing: 6) {
                 HStack(spacing: 5) {
-                    Image(systemName: isApproved ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+                    Image(systemName: isApproved ? "exclamationmark.shield.fill": "checkmark.shield.fill")
                         .font(.caption2)
-                        .foregroundStyle(isApproved ? Color.orange : Color.green)
-                    Text(isApproved ? i18n.intentNFTUnlimitHint : i18n.intentNFTRevokeHint)
+                        .foregroundStyle(theme.textSecondary)
+                    Text(i18n.intentNFTApprovalHint)
                         .font(.caption2)
                         .fontWeight(.semibold)
-                        .foregroundStyle(isApproved ? Color.orange : Color.green)
+                        .foregroundStyle(theme.textSecondary)
                 }
                 Text(isApproved ? i18n.intentNFTUnlimit : i18n.intentNFTRevoke)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundStyle(isApproved ? Color.orange : Color.green)
+                    .foregroundStyle(theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
@@ -305,11 +305,11 @@ struct TxIntentView: View {
         cardContainer(borderColor: isUnlimited ? Color.red.opacity(0.45) : nil) {
             VStack(spacing: 6) {
                 if isRevoke {
-                    approveRevokeContent(title: i18n.intentPermit2RevokeHint, symbol)
+                    approveRevokeContent(title: i18n.intentPermit2ApprovalHint, symbol)
                 } else if isUnlimited {
-                    approveUnlimitContent(title: i18n.intentPermit2UnlimitHint, symbol)
+                    approveUnlimitContent(title: i18n.intentPermit2ApprovalHint, symbol)
                 } else {
-                    approveLimitedContent(title: i18n.intentPermit2LimitedHint, symbol, allowance, isKnown)
+                    approveLimitedContent(title: i18n.intentPermit2ApprovalHint, symbol, allowance, isKnown)
                 }
             }
             .padding(.vertical, 4)

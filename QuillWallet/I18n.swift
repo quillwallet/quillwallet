@@ -141,9 +141,7 @@ final class I18n: ObservableObject {
     var intentRealReceipt = ""
     var intentTokenContractFormat: Formater1<String>!
     // approve
-    var intentRevokeHint = ""
-    var intentUnlimitHint = ""
-    var intentLimitedHint = ""
+    var intentERC20ApprovalHint = ""
     var intentRevokeFormat: Formater1<String>!
     var intentUnlimitFormat: Formater1<String>!
     var intentAllowanceFormat: Formater2<String, String>!
@@ -151,15 +149,12 @@ final class I18n: ObservableObject {
     var intentSpender = ""
     var intentApproveERC20Format: Formater1<String>!
     // nft
-    var intentNFTUnlimitHint = ""
-    var intentNFTRevokeHint = ""
+    var intentNFTApprovalHint = ""
     var intentNFTUnlimit = ""
     var intentNFTRevoke = ""
     var intentNFTContract = ""
     // permit2
-    var intentPermit2RevokeHint = ""
-    var intentPermit2UnlimitHint = ""
-    var intentPermit2LimitedHint = ""
+    var intentPermit2ApprovalHint = ""
     // smart contract
     var intentSimulationFail = ""
     var intentAssetChangesFormat: Formater1<String>!
@@ -482,23 +477,18 @@ final class I18n: ObservableObject {
         intentUnkownERC20 = "Unknown Token Contract Transfer"
         intentRealReceipt = "Actual Recipient"
         intentTokenContractFormat = { "Token Contract (\($0))" }
-        intentRevokeHint = "Revoke Token Approval"
-        intentUnlimitHint = "High Risk: Unlimited Approval"
-        intentLimitedHint = "ERC-20 Token Approval"
+        intentERC20ApprovalHint = "ERC-20 Token Approval"
         intentRevokeFormat = { "Revoke \($0) Approval" }
         intentUnlimitFormat = { "Unlimited \($0)" }
         intentAllowanceFormat = { "\($0) \($1)" }
         intentEditAllowanceConfirm = "Edit Allowance"
         intentSpender = "Spender"
         intentApproveERC20Format = { "Approve Token (\($0))" }
-        intentNFTUnlimitHint = "NFT Collection Approval"
-        intentNFTRevokeHint = "Revoke NFT Collection Approval"
+        intentNFTApprovalHint = "NFT Collection Approval"
         intentNFTUnlimit = "Approve All NFTs in Collection"
         intentNFTRevoke = "Collection Approval Revoked"
         intentNFTContract = "NFT Contract"
-        intentPermit2RevokeHint = "Revoke Permit2 Approval"
-        intentPermit2UnlimitHint = "Unlimited Permit2 Approval"
-        intentPermit2LimitedHint = "Permit2 Approval"
+        intentPermit2ApprovalHint = "Permit2 Approval"
         intentSimulationFail = "Simulation Failed: Transaction will likely revert"
         intentAssetChangesFormat = { "Estimated Asset Changes (\($0))" }
         intentTokenUnverified = "Unverified"
@@ -788,23 +778,18 @@ final class I18n: ObservableObject {
         intentUnkownERC20 =  "⚠️ 未知代币合约转账"
         intentRealReceipt = "真实收款人"
         intentTokenContractFormat = { "代币合约 (\($0))" }
-        intentRevokeHint = "撤销代币授权"
-        intentUnlimitHint = "高危：无限额度授权"
-        intentLimitedHint = "ERC-20 额度授权"
+        intentERC20ApprovalHint = "ERC-20 额度授权"
         intentRevokeFormat = { "撤销 \($0) 授权" }
         intentUnlimitFormat = { "无限量 \($0)" }
         intentAllowanceFormat = { "\($0) \($1)" }
         intentEditAllowanceConfirm = "修改授权额度"
         intentSpender = "被授权方 (Spender)"
         intentApproveERC20Format = { "授权代币 (\($0))" }
-        intentNFTUnlimitHint = "NFT 系列授权"
-        intentNFTRevokeHint = "撤销 NFT 系列授权"
+        intentNFTApprovalHint = "NFT 系列授权"
         intentNFTUnlimit = "授权操作全部 NFT"
         intentNFTRevoke = "已关闭全系列权限"
         intentNFTContract = "NFT 合约地址"
-        intentPermit2RevokeHint = "撤销 Permit2 授权"
-        intentPermit2UnlimitHint = "高危: 无限 Permit2 授权"
-        intentPermit2LimitedHint = "Permit2 额度授权"
+        intentPermit2ApprovalHint = "Permit2 额度授权"
         intentSimulationFail = "仿真失败：交易预计将会回滚"
         intentAssetChangesFormat = { "预计资产变化 (\($0))" }
         intentTokenUnverified = "未验证"
