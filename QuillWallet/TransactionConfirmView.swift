@@ -437,7 +437,7 @@ struct TransactionConfirmView: View {
         errorMessage = nil
 
         Task {
-            let result = await EthSignerBridge.executeFullTransactionFlow(
+            let result = await EthSignerBridge.sendTransactionFlow(
                 privateKey: privKey,
                 fromAddress: server.walletAddress,
                 rpcURL: server.currentChain.rpcURL,

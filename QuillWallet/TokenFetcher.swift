@@ -63,7 +63,7 @@ extension DatastoreManager {
         guard !cleanOwner.isEmpty, !chain.rpcURL.isEmpty else { return }
 
         do {
-            let rawWei = try await EthSignerBridge.getETHBalance(rpcURL: chain.rpcURL, owner: cleanOwner)
+            let rawWei = try await EthSignerBridge.getETHBalance(rpcURL: chain.rpcURL, owner: cleanOwner).get()
             let formatted = Self.formatRawBalance(rawWei, decimals: 18)
             let info = TokenBalanceInfo(balance: formatted, usdValue: "")
             
@@ -83,7 +83,7 @@ extension DatastoreManager {
 
         do {
             let addresses = chainTokens.map { $0.contractAddress }
-            let rawBalances = try await EthSignerBridge.batchGetBalances(rpcURL: chain.rpcURL, owner: cleanOwner, tokens: addresses)
+            let rawBalances = try await EthSignerBridge.batchGetBalances(rpcURL: chain.rpcURL, owner: cleanOwner, tokens: addresses).get()
             guard rawBalances.count == chainTokens.count else { return }
 
             let scopeKey = "\(chain.chainId)_\(cleanOwner.lowercased())"

@@ -460,7 +460,7 @@ enum TxIntentInterpreter {
             gasHex: nil
         )
 
-        switch await EthSignerBridge.simulateV1(request: req) {
+        switch await EthSignerBridge.simulateV1(rpcURL: rpcURL, request: req) {
         case .success(let res):
             switch res.status {
             case "reverted":

@@ -1,123 +1,209 @@
 import Foundation
 
+private struct BridgeResponse<T: Decodable>: Decodable {
+    let result: T?
+    let error: String?
+}
+
+struct BlockHeaderInfo: Codable {
+    let number: String
+    let baseFeePerGas: String?
+    let timestamp: String?
+    let hash: String?
+}
+
+struct FeeHistoryResponse: Codable {
+    let oldestBlock: String
+    let baseFeePerGas: [String]
+    let gasUsedRatio: [Double]?
+    let reward: [[String]]?
+}
+
+private struct FeeHistoryRequestPayload: Codable {
+    let blockCount: UInt64
+    let newestBlock: String
+    let rewardPercentiles: [Double]
+}
+
 enum EthSignerBridge {
-    /// 1. 离线推导以太坊公钥地址
-    static func deriveAddress(from privateKey: String) -> String {
-        return privateKey.withCString { cPriv in
-            guard let cRes = DeriveAddress(UnsafeMutablePointer(mutating: cPriv)) else { return "" }
-            defer { FreeCString(cRes) }
-            return String(cString: cRes)
-        }
+    private static func makeError(_ msg: String) -> NSError {
+        NSError(domain: "EthSigner", code: -1, userInfo: [NSLocalizedDescriptionKey: msg])
     }
-
-    /// 2. 异步查询 Nonce
-    static func getNonce(rpcURL: String, address: String) async -> Result<UInt64, Error> {
-        let payload: [String: Any] = ["rpcUrl": rpcURL, "address": address]
-        return await callGoJSON(payload) { cReq in
-            GetNonce(cReq)
-        }.flatMap { str in
-            if let nonce = UInt64(str) { return .success(nonce) }
-            return .failure(makeError(str))
-        }
+    
+    private static func hexToUInt64(_ hex: String) -> UInt64 {
+        let clean = hex.replacingOccurrences(of: "0x", with: "")
+        return UInt64(clean, radix: 16) ?? 0
     }
+    
+    /// 通用 Cgo 返回值解析（自动释放 C 内存 + 解包 { result, error } 信封）
+    private static func decodeGoResult<T: Decodable>(_ cPtr: UnsafeMutablePointer<CChar>?) -> Result<T, Error> {
+        guard let cPtr else {
+            return .failure(makeError("Cgo returned null pointer"))
+        }
+        defer { FreeCString(cPtr) }
 
-    /// 3. 异步估算 GasLimit 与实时费用
-    static func estimateGasAndFee(
-        rpcURL: String,
-        from: String,
-        to: String,
-        valueHex: String,
-        dataHex: String
-    ) async -> Result<[String: Any], Error> {
-        let payload: [String: Any] = [
-            "rpcUrl": rpcURL,
-            "from": from,
-            "to": to,
-            "valueHex": valueHex,
-            "dataHex": dataHex
-        ]
-        return await callGoJSON(payload) { cReq in
-            EstimateGasAndFee(cReq)
-        }.flatMap { jsonStr in
-            guard let data = jsonStr.data(using: .utf8),
-                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                return .failure(makeError(jsonStr))
+        let data = Data(bytes: cPtr, count: strlen(cPtr))
+        do {
+            let resp = try JSONDecoder().decode(BridgeResponse<T>.self, from: data)
+            if let errMsg = resp.error, !errMsg.isEmpty {
+                return .failure(makeError(errMsg))
             }
-            return .success(dict)
+            guard let result = resp.result else {
+                return .failure(makeError("Empty result from Go"))
+            }
+            return .success(result)
+        } catch {
+            return .failure(error)
         }
+    }
+
+    /// 异步查询 Nonce（保持原有调用签名不变，新增可选 tag 参数）
+    static func getNonce(rpcURL: String, address: String, tag: String = "pending") async -> Result<UInt64, Error> {
+        await Task.detached(priority: .userInitiated) {
+            var cURL = Array(rpcURL.utf8CString)
+            var cAddr = Array(address.utf8CString)
+            var cTag = Array(tag.utf8CString)
+            
+            let cRes = GetNonceCgo(&cURL, &cAddr, &cTag)
+            return decodeGoResult(cRes)
+        }.value
+    }
+    
+    /// 查询指定地址的原生代币（ETH）余额，统一返回 Result<String, Error>
+    static func getETHBalance(rpcURL: String, owner: String) async -> Result<String, Error> {
+        await Task.detached(priority: .userInitiated) {
+            var cRpc = Array(rpcURL.utf8CString)
+            var cOwner = Array(owner.utf8CString)
+
+            let cPtr = GetBalanceCgo(&cRpc, &cOwner)
+            return decodeGoResult(cPtr)
+        }.value
+    }
+    
+    /// 查询指定区块头信息（统一返回 Result<BlockHeaderInfo, Error>）
+    static func fetchBlockByNumber(rpcURL: String, block: String = "latest") async -> Result<BlockHeaderInfo, Error> {
+        await Task.detached(priority: .userInitiated) {
+            var cRPC = Array(rpcURL.utf8CString)
+            var cBlock = Array(block.utf8CString)
+
+            let cPtr = GetBlockByNumberCgo(&cRPC, &cBlock)
+            return decodeGoResult(cPtr)
+        }.value
+    }
+    
+    /// 查询历史区块费率分布（eth_feeHistory，统一返回 Result<FeeHistoryResponse, Error>）
+    static func fetchFeeHistory(
+        rpcURL: String,
+        blockCount: UInt64,
+        newestBlock: String = "latest",
+        rewardPercentiles: [Double]
+    ) async -> Result<FeeHistoryResponse, Error> {
+        let payload = FeeHistoryRequestPayload(
+            blockCount: blockCount,
+            newestBlock: newestBlock,
+            rewardPercentiles: rewardPercentiles
+        )
+        guard let payloadData = try? JSONEncoder().encode(payload),
+              let payloadString = String(data: payloadData, encoding: .utf8) else {
+            return .failure(makeError("Failed to encode FeeHistoryRequestPayload"))
+        }
+
+        return await Task.detached(priority: .userInitiated) {
+            var cRPC = Array(rpcURL.utf8CString)
+            var cParams = Array(payloadString.utf8CString)
+
+            let cPtr = GetFeeHistoryCgo(&cRPC, &cParams)
+            return decodeGoResult(cPtr)
+        }.value
     }
     
     // personal sign
-    static func personalSign(privateKey: String, rawParamsJSON: String) -> Result<String, Error> {
+    static func signMessage(privateKey: String, rawParamsJSON: String) -> Result<String, Error> {
         // 浏览器发来的 personal_sign 参数格式通常为 ["0x消息十六进制", "0x用户地址"]
         guard let data = rawParamsJSON.data(using: .utf8),
               let arr = try? JSONSerialization.jsonObject(with: data) as? [String],
               let messageHex = arr.first else {
-            return .failure(makeError("无法解析 personal_sign 参数"))
+            return .failure(makeError("signMessage: failed to decode params"))
         }
 
-        let output: String = privateKey.withCString { cPriv in
-            messageHex.withCString { cMsg in
-                guard let cRes = PersonalSign(
-                    UnsafeMutablePointer(mutating: cPriv),
-                    UnsafeMutablePointer(mutating: cMsg)
-                ) else { return "ERROR: 返回空" }
-                defer { FreeCString(cRes) }
-                return String(cString: cRes)
-            }
-        }
+        var cPriv = Array(privateKey.utf8CString)
+        var cMsg = Array(messageHex.utf8CString)
 
-        if output.hasPrefix("ERROR:") {
-            return .failure(makeError(output))
-        }
-        return .success(output)
+        let cRes = SignMessageCgo(&cPriv, &cMsg)
+        return decodeGoResult(cRes)
     }
-
-
-    /// 4. 纯离线交易签名（返回 0x 开头的 Raw Transaction）
-    static func signTxOffline(privateKey: String, txDict: [String: Any]) async -> Result<String, Error> {
+    
+    /// 纯离线交易签名（统一使用十六进制格式，直接序列化 txDict 传给 Go）
+    static func signTx(privateKey: String, txDict: [String: Any]) async -> Result<String, Error> {
         guard let txData = try? JSONSerialization.data(withJSONObject: txDict),
               let txJSON = String(data: txData, encoding: .utf8) else {
-            return .failure(makeError("交易参数序列化失败"))
+            return .failure(makeError("signTx: failed to encode params"))
         }
 
-        return await runInBackground {
-            privateKey.withCString { cPriv in
-                txJSON.withCString { cTx in
-                    guard let cRes = SignTxOffline(
-                        UnsafeMutablePointer(mutating: cPriv),
-                        UnsafeMutablePointer(mutating: cTx)
-                    ) else { return "ERROR: 签名返回空" }
-                    defer { FreeCString(cRes) }
-                    return String(cString: cRes)
-                }
-            }
-        }
+        return await Task.detached(priority: .userInitiated) {
+            var cPriv = Array(privateKey.utf8CString)
+            var cTx = Array(txJSON.utf8CString)
+
+            let cRes = SignTxCgo(&cPriv, &cTx)
+            return decodeGoResult(cRes)
+        }.value
     }
+    
+    static func signTypedDataV4(privateKey: String, rawParamsJSON: String) -> Result<String, Error> {
+        // 浏览器发来的参数数组第二个元素才是 EIP-712 JSON 字符串：["0x地址", "{...}"]
+        guard let data = rawParamsJSON.data(using: .utf8),
+              let arr = try? JSONSerialization.jsonObject(with: data) as? [Any],
+              arr.count >= 2,
+              let typedDataStr = arr[1] as? String else {
+            return .failure(makeError("signTypedDataV4: failed to decode params"))
+        }
 
+        var cPriv = Array(privateKey.utf8CString)
+        var cTyped = Array(typedDataStr.utf8CString)
+
+        let cRes = SignTypedV4Cgo(&cPriv, &cTyped)
+        return decodeGoResult(cRes)
+    }
+    
     /// 5. 广播已签名交易（返回 0x 交易哈希）
-    static func broadcastRawTx(rpcURL: String, rawTxHex: String) async -> Result<String, Error> {
-        let payload: [String: Any] = ["rpcUrl": rpcURL, "rawTxHex": rawTxHex]
-        return await callGoJSON(payload) { cReq in
-            BroadcastRawTx(cReq)
-        }
-    }
+    static func sendRawTx(rpcURL: String, rawTxHex: String) async -> Result<String, Error> {
+        await Task.detached(priority: .userInitiated) {
+            var cURL = Array(rpcURL.utf8CString)
+            var cTx = Array(rawTxHex.utf8CString)
 
-    // =========================================================================
-    // 6. 完整业务编排示例：把浏览器传来的 eth_sendTransaction 参数数组走完四步流水线
-    // =========================================================================
-    static func executeFullTransactionFlow(
+            let cRes = SendRawTxCgo(&cURL, &cTx)
+            return decodeGoResult(cRes)
+        }.value
+    }
+    
+    /// 6.
+    /// 完整业务编排：校验完整交易参数 -> 查询 Nonce -> 离线签名 -> 广播上链
+    static func sendTransactionFlow(
         privateKey: String,
         fromAddress: String,
         rpcURL: String,
         chainID: Int64,
         rawParamsJSON: String
     ) async -> Result<String, Error> {
-        // 解析浏览器发来的 [{"to": "0x...", "value": "0x...", "data": "0x...", "gas": "0x..."}]
         guard let data = rawParamsJSON.data(using: .utf8),
               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
               let txParam = arr.first else {
-            return .failure(makeError("无法解析浏览器交易参数"))
+            return .failure(makeError("sendTransaction: failed to decode params"))
+        }
+
+        // 校验必填 Gas 与 EIP-1559 费率参数（缺失直接报错，不再重复请求估算）
+        let gasHex = (txParam["gas"] as? String) ?? (txParam["gasLimit"] as? String) ?? ""
+        let finalGasLimit = hexToUInt64(gasHex)
+        guard finalGasLimit > 0 else {
+            return .failure(makeError("sendTransaction: missing valid gasLimit"))
+        }
+
+        guard let maxFeeHex = txParam["maxFeePerGas"] as? String, !maxFeeHex.isEmpty else {
+            return .failure(makeError("sendTransaction: missing maxFeePerGas"))
+        }
+
+        guard let priorityFeeHex = txParam["maxPriorityFeePerGas"] as? String, !priorityFeeHex.isEmpty else {
+            return .failure(makeError("sendTransaction: missing maxPriorityFeePerGas"))
         }
 
         let toAddr = txParam["to"] as? String ?? ""
@@ -125,283 +211,41 @@ enum EthSignerBridge {
         let dataHex = txParam["data"] as? String ?? "0x"
 
         // 第一步：查询最新 Nonce
-        let nonceResult = await getNonce(rpcURL: rpcURL, address: fromAddress)
-        guard case .success(let nonce) = nonceResult else {
-            print("Nonce 查询失败，具体错误: \(nonceResult)")
-            return .failure(nonceResult.failureError ?? makeError("Nonce 查询失败"))
+        let nonce: UInt64
+        switch await getNonce(rpcURL: rpcURL, address: fromAddress) {
+        case .success(let value):
+            nonce = value
+        case .failure(let error):
+            return .failure(error)
         }
 
-        // 第二步：估算 GasLimit 与实时费率
-        let feeResult = await estimateGasAndFee(rpcURL: rpcURL, from: fromAddress, to: toAddr, valueHex: valueHex, dataHex: dataHex)
-        guard case .success(let feeDict) = feeResult else {
-            print("Gas 估算失败，具体错误: \(feeResult)")
-            return .failure(feeResult.failureError ?? makeError("Gas 估算失败"))
-        }
-
-        // gas fee
-        var maxFeePerGasWei   = feeDict["maxFeePerGasWei"] as? String ?? "2000000000"
-        var maxPriorityFeeWei = feeDict["maxPriorityFeeWei"] as? String ?? "1500000000"
-        if let hex = txParam["maxFeePerGas"] as? String {
-            maxFeePerGasWei = hexToDecimalString(hex)
-        }
-        if let hex = txParam["maxPriorityFeePerGas"] as? String {
-            maxPriorityFeeWei = hexToDecimalString(hex)
-        }
-        
-        // 将十六进制 value 转成十进制 Wei 字符串（支持大整数）
-        let valueWeiDecimal = hexToDecimalString(valueHex)
-        let clientGasLimit = hexToUInt64(txParam["gas"] as? String ?? "")
-        let finalGasLimit = clientGasLimit > 0 ? clientGasLimit : (feeDict["gasLimit"] as? UInt64 ?? 150000)
-
+        // 第二步：组装全十六进制交易字典（与 Go 侧 Tx 结构体字段完全对齐）
         let fullTxDict: [String: Any] = [
+            "to": toAddr,
+            "value": valueHex,
+            "data": dataHex,
+            "maxFeePerGas": maxFeeHex,
+            "maxPriorityFeePerGas": priorityFeeHex,
             "chainId": chainID,
             "nonce": nonce,
-            "to": toAddr,
-            "valueWei": valueWeiDecimal,
-            "gasLimit": finalGasLimit,
-            "maxFeePerGasWei": maxFeePerGasWei,
-            "maxPriorityFeeWei": maxPriorityFeeWei,
-            "dataHex": dataHex
+            "gasLimit": finalGasLimit
         ]
 
-        // 第三步：纯离线签名（唯一接触私钥的一步）
-        let signResult = await signTxOffline(privateKey: privateKey, txDict: fullTxDict)
-        guard case .success(let rawTxHex) = signResult else {
-            return .failure(signResult.failureError ?? makeError("离线签名失败"))
+        // 第三步：纯离线签名（返回 0x 开头的 Raw Transaction）
+        let rawTxHex: String
+        switch await signTx(privateKey: privateKey, txDict: fullTxDict) {
+        case .success(let signed):
+            rawTxHex = signed
+        case .failure(let error):
+            return .failure(error)
         }
 
         // 第四步：广播上链并获取真实 TxHash
-        return await broadcastRawTx(rpcURL: rpcURL, rawTxHex: rawTxHex)
-    }
-    
-    // 
-    static func signTypedDataV4(privateKey: String, rawParamsJSON: String) -> Result<String, Error> {
-        // 浏览器发来的参数数组第二个元素才是 EIP-712 JSON 字符串：["0x地址", "{...}"]
-        guard let data = rawParamsJSON.data(using: .utf8),
-              let arr = try? JSONSerialization.jsonObject(with: data) as? [Any],
-              arr.count >= 2,
-              let typedDataStr = arr[1] as? String else {
-            return .failure(makeError("无法解析 eth_signTypedData_v4 参数"))
-        }
-
-        let output: String = privateKey.withCString { cPriv in
-            typedDataStr.withCString { cTyped in
-                guard let cRes = SignTypedDataV4(
-                    UnsafeMutablePointer(mutating: cPriv),
-                    UnsafeMutablePointer(mutating: cTyped)
-                ) else { return "ERROR: 返回空" }
-                defer { FreeCString(cRes) }
-                return String(cString: cRes)
-            }
-        }
-
-        if output.hasPrefix("ERROR:") {
-            return .failure(makeError(output))
-        }
-        return .success(output)
-    }
-
-
-    // --- 内部通用扁平 FFI 调用辅助方法 ---
-
-    private static func callGoJSON(
-        _ payload: [String: Any],
-        cFunc: @escaping (UnsafeMutablePointer<CChar>?) -> UnsafeMutablePointer<CChar>?
-    ) async -> Result<String, Error> {
-        guard let jsonData = try? JSONSerialization.data(withJSONObject: payload),
-              let jsonStr = String(data: jsonData, encoding: .utf8) else {
-            return .failure(makeError("请求参数编码失败"))
-        }
-
-        return await runInBackground {
-            jsonStr.withCString { cReq in
-                guard let cRes = cFunc(UnsafeMutablePointer(mutating: cReq)) else {
-                    return "ERROR: 底层返回空指针"
-                }
-                defer { FreeCString(cRes) }
-                return String(cString: cRes)
-            }
-        }
-    }
-
-    private static func runInBackground(_ block: @escaping () -> String) async -> Result<String, Error> {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let output = block()
-                if output.hasPrefix("ERROR:") {
-                    continuation.resume(returning: .failure(makeError(output)))
-                } else {
-                    continuation.resume(returning: .success(output))
-                }
-            }
-        }
-    }
-
-    private static func makeError(_ msg: String) -> NSError {
-        NSError(domain: "EthSigner", code: -1, userInfo: [NSLocalizedDescriptionKey: msg])
-    }
-
-    private static func hexToUInt64(_ hex: String) -> UInt64 {
-        let clean = hex.replacingOccurrences(of: "0x", with: "")
-        return UInt64(clean, radix: 16) ?? 0
-    }
-
-    /// 简易十六进制转十进制字符串（支持超过 UInt64 上限的 ETH Wei 金额）
-    private static func hexToDecimalString(_ hex: String) -> String {
-        let clean = hex.replacingOccurrences(of: "0x", with: "").lowercased()
-        guard !clean.isEmpty, clean != "0" else { return "0" }
-        var digits: [UInt8] = [0]
-        for char in clean {
-            guard let nibble = UInt8(String(char), radix: 16) else { continue }
-            var carry = nibble
-            for i in 0..<digits.count {
-                let val = UInt16(digits[i]) * 16 + UInt16(carry)
-                digits[i] = UInt8(val % 10)
-                carry = UInt8(val / 10)
-            }
-            while carry > 0 {
-                digits.append(carry % 10)
-                carry /= 10
-            }
-        }
-        return digits.reversed().map(String.init).joined()
+        return await sendRawTx(rpcURL: rpcURL, rawTxHex: rawTxHex)
     }
 }
 
-private extension Result {
-    var failureError: Failure? {
-        if case .failure(let err) = self { return err }
-        return nil
-    }
-}
-
-// 追加到 EthSignerBridge.swift 中
-
-struct EnvelopeResult {
-    let masterKeyHex: String  // 64 位十六进制字符串（对应 32 字节主密钥）
-    let keystoreJSON: String  // 可直接写入 key.bin 的标准以太坊 Keystore JSON
-}
-
-extension EthSignerBridge {
-    
-    /// 异步生成 32 字节信封主密钥及其对应的加密 Keystore JSON
-    static func createEnvelope(password: String) async -> Result<EnvelopeResult, Error> {
-        return await Task.detached(priority: .userInitiated) {
-            let output: String = password.withCString { cPass in
-                guard let cRes = CreateEnvelopeFFI(UnsafeMutablePointer(mutating: cPass)) else {
-                    return "ERROR: FFI 返回空指针"
-                }
-                defer { FreeCString(cRes) }
-                return String(cString: cRes)
-            }
-
-            if output.hasPrefix("ERROR:") {
-                return .failure(makeError(output))
-            }
-
-            guard let data = output.data(using: .utf8),
-                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: String],
-                  let masterKey = dict["masterKeyHex"],
-                  let ksJSON = dict["keystoreJSON"] else {
-                return .failure(makeError("无法解析生成的信封 JSON 数据"))
-            }
-
-            return .success(EnvelopeResult(masterKeyHex: masterKey, keystoreJSON: ksJSON))
-        }.value
-    }
-
-    /// 异步解封 key.bin 中的 Keystore JSON，还原出 32 字节主密钥（64 位十六进制）
-    static func unlockEnvelope(keystoreJSON: String, password: String) async -> Result<String, Error> {
-        return await Task.detached(priority: .userInitiated) {
-            let output: String = keystoreJSON.withCString { cKS in
-                password.withCString { cPass in
-                    guard let cRes = UnlockEnvelopeFFI(
-                        UnsafeMutablePointer(mutating: cKS),
-                        UnsafeMutablePointer(mutating: cPass)
-                    ) else {
-                        return "ERROR: FFI 返回空指针"
-                    }
-                    defer { FreeCString(cRes) }
-                    return String(cString: cRes)
-                }
-            }
-
-            if output.hasPrefix("ERROR:") {
-                return .failure(makeError(output))
-            }
-            return .success(output)
-        }.value
-    }
-    
-    /// 使用密码封装32位密钥
-    static func wrapEnvelope(masterKeyHex: String, newPassword: String) async -> Result<String, Error> {
-        return await Task.detached(priority: .userInitiated) {
-            let output: String = masterKeyHex.withCString { cKey in
-                newPassword.withCString { cPass in
-                    guard let cRes = WrapEnvelopeFFI(
-                        UnsafeMutablePointer(mutating: cKey),
-                        UnsafeMutablePointer(mutating: cPass)
-                    ) else { return "ERROR: 返回空" }
-                    defer { FreeCString(cRes) }
-                    return String(cString: cRes)
-                }
-            }
-            if output.hasPrefix("ERROR:") { return .failure(makeError(output)) }
-            return .success(output)
-        }.value
-    }
-
-    
-    /// 使用 32 字节主密钥（64 位十六进制）加密明文 JSON 字符串，返回可直接写入 data.bin 的 Base64 密文
-    static func encryptData(masterKeyHex: String, plaintext: String) -> Result<String, Error> {
-        let output: String = masterKeyHex.withCString { cKey in
-            plaintext.withCString { cPlain in
-                guard let cRes = EncryptDataFFI(
-                    UnsafeMutablePointer(mutating: cKey),
-                    UnsafeMutablePointer(mutating: cPlain)
-                ) else {
-                    return "ERROR: FFI 返回空指针"
-                }
-                defer { FreeCString(cRes) }
-                return String(cString: cRes)
-            }
-        }
-
-        if output.hasPrefix("ERROR:") {
-            return .failure(makeError(output))
-        }
-        return .success(output)
-    }
-    
-    /// 使用 32 字节主密钥（64 位十六进制）解密 data.bin 中的 Base64 密文，还原明文 JSON 字符串
-    static func decryptData(masterKeyHex: String, cipherBase64: String) -> Result<String, Error> {
-        let output: String = masterKeyHex.withCString { cKey in
-            cipherBase64.withCString { cCipher in
-                guard let cRes = DecryptDataFFI(
-                    UnsafeMutablePointer(mutating: cKey),
-                    UnsafeMutablePointer(mutating: cCipher)
-                ) else {
-                    return "ERROR: FFI 返回空指针"
-                }
-                defer { FreeCString(cRes) }
-                return String(cString: cRes)
-            }
-        }
-
-        if output.hasPrefix("ERROR:") {
-            return .failure(makeError(output))
-        }
-        return .success(output)
-    }
-}
-
-/// Simulaton and tokens
-
-struct BridgeTokenInfo: Codable {
-    let symbol: String
-    let name: String
-    let decimals: Int64
-}
+/// - Simulate & Estimate
 
 struct SimulateTxRequest: Encodable {
     let rpcUrl: String
@@ -438,283 +282,166 @@ struct SimulateTxResult: Codable {
     }
 }
 
-private struct BridgeEnvelope<T: Decodable>: Decodable {
-    let data: T?
-    let error: String?
+extension EthSignerBridge {
+    /// 执行交易仿真（统一返回 Result<SimulateTxResult, Error>）
+    static func simulateV1(rpcURL: String, request: SimulateTxRequest) async -> Result<SimulateTxResult, Error> {
+        guard let reqData = try? JSONEncoder().encode(request),
+              let reqJSON = String(data: reqData, encoding: .utf8) else {
+            return .failure(makeError("simulateV1: Failed to encode SimulateTxRequest"))
+        }
+
+        return await Task.detached(priority: .userInitiated) {
+            var cRpc = Array(rpcURL.utf8CString)
+            var cReq = Array(reqJSON.utf8CString)
+
+            let cStr = SimulateV1Cgo(&cRpc, &cReq)
+            return decodeGoResult(cStr)
+        }.value
+    }
+    
+    /// 执行交易估气（统一返回 Result<SimulateTxResult, Error>）
+    static func estimateGas(rpcURL: String, request: SimulateTxRequest) async -> Result<SimulateTxResult, Error> {
+        guard let reqData = try? JSONEncoder().encode(request),
+              let reqJSON = String(data: reqData, encoding: .utf8) else {
+            return .failure(makeError("estimateGas: Failed to encode SimulateTxRequest"))
+        }
+
+        return await Task.detached(priority: .userInitiated) {
+            var cRpc = Array(rpcURL.utf8CString)
+            var cReq = Array(reqJSON.utf8CString)
+
+            let cStr = EstimateGasCgo(&cRpc, &cReq)
+            return decodeGoResult(cStr)
+        }.value
+    }
+}
+
+
+/// - query & multicall
+
+struct BridgeTokenInfo: Codable {
+    let symbol: String
+    let name: String
+    let decimals: Int64
 }
 
 extension EthSignerBridge {
-
-    /// 1. 查询单个代币/NFT 信息（统一返回 Result<BridgeTokenInfo, Error>）
+    
+    /// 查询单个代币/NFT 信息（统一返回 Result<BridgeTokenInfo, Error>）
     static func fetchTokenInfo(rpcURL: String, tokenAddress: String) async -> Result<BridgeTokenInfo, Error> {
-        return await Task.detached(priority: .userInitiated) {
-            guard let cStr = rpcURL.withCString({ cURL in
-                tokenAddress.withCString { cAddr in
-                    FetchTokenInfoCGO(UnsafeMutablePointer(mutating: cURL), UnsafeMutablePointer(mutating: cAddr))
-                }
-            }) else {
-                return .failure(makeBridgeError("CGO returned nil"))
-            }
-            defer { FreeCString(cStr) } // 若你的内存释放函数名为 free()，请替换为 free(cStr)
+        await Task.detached(priority: .userInitiated) {
+            var cURL = Array(rpcURL.utf8CString)
+            var cAddr = Array(tokenAddress.utf8CString)
 
-            return decodeEnvelopeResult(String(cString: cStr), as: BridgeTokenInfo.self)
+            let cStr = FetchTokenInfoCgo(&cURL, &cAddr)
+            return decodeGoResult(cStr)
         }.value
     }
-
-    /// 2. 批量查询多个代币/NFT 信息（统一返回 Result<[BridgeTokenInfo], Error>）
+    
+    /// 批量查询多个代币/NFT 信息（统一返回 Result<[BridgeTokenInfo], Error>）
     static func fetchTokenInfoBatch(rpcURL: String, tokenAddresses: [String]) async -> Result<[BridgeTokenInfo], Error> {
         if tokenAddresses.isEmpty { return .success([]) }
 
         guard let reqData = try? JSONEncoder().encode(tokenAddresses),
               let reqJSON = String(data: reqData, encoding: .utf8) else {
-            return .failure(makeBridgeError("Failed to encode tokenAddresses"))
+            return .failure(makeError("Failed to encode tokenAddresses"))
         }
 
         return await Task.detached(priority: .userInitiated) {
-            guard let cStr = rpcURL.withCString({ cURL in
-                reqJSON.withCString { cAddrs in
-                    FetchTokenInfoBatchCGO(UnsafeMutablePointer(mutating: cURL), UnsafeMutablePointer(mutating: cAddrs))
-                }
-            }) else {
-                return .failure(makeBridgeError("CGO returned nil"))
-            }
-            defer { FreeCString(cStr) } // 若你的内存释放函数名为 free()，请替换为 free(cStr)
+            var cURL   = Array(rpcURL.utf8CString)
+            var cAddrs = Array(reqJSON.utf8CString)
 
-            return decodeEnvelopeResult(String(cString: cStr), as: [BridgeTokenInfo].self)
+            let cStr = FetchTokenInfoBatchCgo(&cURL, &cAddrs)
+            return decodeGoResult(cStr)
         }.value
     }
+    
+    /// 批量查询多个 ERC-20 代币余额（统一返回 Result<[String], Error>）
+    static func batchGetBalances(
+        rpcURL: String,
+        owner: String,
+        tokens: [String]
+    ) async -> Result<[String], Error> {
+        guard !tokens.isEmpty else { return .success([]) }
 
-    /// 3. 执行交易仿真（统一返回 Result<SimulateTxResult, Error>）
-    static func simulateV1(request: SimulateTxRequest) async -> Result<SimulateTxResult, Error> {
-        guard let reqData = try? JSONEncoder().encode(request),
-              let reqJSON = String(data: reqData, encoding: .utf8) else {
-            return .failure(makeBridgeError("Failed to encode SimulateTxRequest"))
+        guard let tokensData = try? JSONEncoder().encode(tokens),
+              let tokensJSON = String(data: tokensData, encoding: .utf8) else {
+            return .failure(makeError("batchGetBalances: failed to encode tokens"))
         }
 
         return await Task.detached(priority: .userInitiated) {
-            guard let cStr = reqJSON.withCString({ cReq in
-                SimulateV1(UnsafeMutablePointer(mutating: cReq))
-            }) else {
-                return .failure(makeBridgeError("CGO returned nil"))
-            }
-            defer { FreeCString(cStr) } // 若你的内存释放函数名为 free()，请替换为 free(cStr)
+            var cRpc    = Array(rpcURL.utf8CString)
+            var cOwner  = Array(owner.utf8CString)
+            var cTokens = Array(tokensJSON.utf8CString)
 
-            let jsonString = String(cString: cStr)
-            
-            guard let resData = jsonString.data(using: .utf8),
-                  let decoded = try? JSONDecoder().decode(SimulateTxResult.self, from: resData) else {
-                return .failure(makeBridgeError("Failed to decode SimulateTxResult"))
-            }
-            return .success(decoded)
-        }.value
-    }
-    
-    /// 3. 1 执行交易估气（统一返回 Result<SimulateTxResult, Error>）
-    static func estimateGas(request: SimulateTxRequest) async -> Result<SimulateTxResult, Error> {
-        guard let reqData = try? JSONEncoder().encode(request),
-              let reqJSON = String(data: reqData, encoding: .utf8) else {
-            return .failure(makeBridgeError("Failed to encode SimulateTxRequest"))
-        }
-
-        return await Task.detached(priority: .userInitiated) {
-            guard let cStr = reqJSON.withCString({ cReq in
-                EstimateGas(UnsafeMutablePointer(mutating: cReq))
-            }) else {
-                return .failure(makeBridgeError("CGO returned nil"))
-            }
-            defer { FreeCString(cStr) } // 若你的内存释放函数名为 free()，请替换为 free(cStr)
-
-            let jsonString = String(cString: cStr)
-            
-            guard let resData = jsonString.data(using: .utf8),
-                  let decoded = try? JSONDecoder().decode(SimulateTxResult.self, from: resData) else {
-                return .failure(makeBridgeError("Failed to decode SimulateTxResult"))
-            }
-            return .success(decoded)
-        }.value
-    }
-
-    // - 私有辅助解析方法
-
-    private static func decodeEnvelopeResult<T: Decodable>(_ jsonString: String, as type: T.Type) -> Result<T, Error> {
-        guard let rawData = jsonString.data(using: .utf8) else {
-            return .failure(makeBridgeError("Invalid UTF-8 string from Go"))
-        }
-        do {
-            let envelope = try JSONDecoder().decode(BridgeEnvelope<T>.self, from: rawData)
-            if let errMsg = envelope.error, !errMsg.isEmpty {
-                return .failure(makeBridgeError(errMsg))
-            }
-            guard let result = envelope.data else {
-                return .failure(makeBridgeError("Empty data returned from Go"))
-            }
-            return .success(result)
-        } catch {
-            return .failure(error)
-        }
-    }
-
-    private static func makeBridgeError(_ message: String) -> NSError {
-        NSError(domain: "EthSignerBridge", code: -1, userInfo: [NSLocalizedDescriptionKey: message])
-    }
-    
-    // 区块头与 FeeHistory 响应模型
-
-    struct BlockHeaderInfo: Codable {
-        let number: String
-        let baseFeePerGas: String?
-        let timestamp: String?
-        let hash: String?
-    }
-
-    struct FeeHistoryResponse: Codable {
-        let oldestBlock: String
-        let baseFeePerGas: [String]
-        let gasUsedRatio: [Double]?
-        let reward: [[String]]?
-    }
-
-    private struct FeeHistoryRequestPayload: Codable {
-        let blockCount: UInt64
-        let newestBlock: String
-        let rewardPercentiles: [Double]
-    }
-    
-    /// 查询指定区块头信息（如 "latest"）
-    static func fetchBlockByNumber(rpcURL: String, block: String = "latest") async throws -> BlockHeaderInfo {
-        return try await Task.detached(priority: .userInitiated) {
-            guard let cPtr = rpcURL.withCString({ cRPC in
-                block.withCString { cBlock in
-                    WalletGetBlockByNumber(UnsafeMutablePointer(mutating: cRPC), UnsafeMutablePointer(mutating: cBlock))
-                }
-            }) else {
-                throw NSError(domain: "GoBridge", code: -1, userInfo: [NSLocalizedDescriptionKey: "WalletGetBlockByNumber returned null"])
-            }
-            defer { FreeCString(cPtr) } // 若你项目里封装了 WalletFreeString(cPtr)，请替换为 WalletFreeString(cPtr)
-            
-            let jsonString = String(cString: cPtr)
-            guard let data = jsonString.data(using: .utf8) else {
-                throw NSError(domain: "GoBridge", code: -2, userInfo: [NSLocalizedDescriptionKey: "Invalid UTF-8 response"])
-            }
-            
-            if let errDict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let errMsg = errDict["error"] as? String {
-                throw NSError(domain: "GoBridge", code: -3, userInfo: [NSLocalizedDescriptionKey: errMsg])
-            }
-            
-            return try JSONDecoder().decode(BlockHeaderInfo.self, from: data)
-        }.value
-    }
-    
-    /// 查询历史区块费率分布（eth_feeHistory）
-    static func fetchFeeHistory(rpcURL: String, blockCount: UInt64, newestBlock: String = "latest", rewardPercentiles: [Double]
-    ) async throws -> FeeHistoryResponse {
-        let payload = FeeHistoryRequestPayload(
-            blockCount: blockCount,
-            newestBlock: newestBlock,
-            rewardPercentiles: rewardPercentiles
-        )
-        let payloadData = try JSONEncoder().encode(payload)
-        let payloadString = String(data: payloadData, encoding: .utf8) ?? ""
-
-        return try await Task.detached(priority: .userInitiated) {
-            guard let cPtr = rpcURL.withCString({ cRPC in
-                payloadString.withCString { cParams in
-                    WalletGetFeeHistory(UnsafeMutablePointer(mutating: cRPC), UnsafeMutablePointer(mutating: cParams))
-                }
-            }) else {
-                throw NSError(domain: "GoBridge", code: -1, userInfo: [NSLocalizedDescriptionKey: "WalletGetFeeHistory returned null"])
-            }
-            defer { FreeCString(cPtr) } // 若你项目里封装了 WalletFreeString(cPtr)，请替换为 WalletFreeString(cPtr)
-
-            let jsonString = String(cString: cPtr)
-            guard let data = jsonString.data(using: .utf8) else {
-                throw NSError(domain: "GoBridge", code: -2, userInfo: [NSLocalizedDescriptionKey: "Invalid UTF-8 response"])
-            }
-
-            if let errDict = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let errMsg = errDict["error"] as? String {
-                throw NSError(domain: "GoBridge", code: -3, userInfo: [NSLocalizedDescriptionKey: errMsg])
-            }
-
-            return try JSONDecoder().decode(FeeHistoryResponse.self, from: data)
+            let cPtr = FetchTokenBalanceBatchCgo(&cRpc, &cOwner, &cTokens)
+            return decodeGoResult(cPtr)
         }.value
     }
 }
 
-struct BatchBalancesPayload: Encodable {
-    let owner: String
-    let tokens: [String]
-}
+//// keystore
 
-struct BatchBalancesResponse: Decodable {
-    let balances: [String]?
-    let error: String?
-}
-
-struct EthBalanceResponse: Decodable {
-    let balance: String?
-    let error: String?
+struct EnvelopeResult: Decodable {
+    let masterKeyHex: String  // 64 位十六进制字符串（对应 32 字节主密钥）
+    let keystoreJSON: String  // 可直接写入 key.bin 的标准以太坊 Keystore JSON
 }
 
 extension EthSignerBridge {
-    static func getETHBalance(rpcURL: String, owner: String) async throws -> String {
-        try await Task.detached(priority: .userInitiated) {
-            let cRespPtr = rpcURL.withCString { cRpc in
-                owner.withCString { cOwner in
-                    GetETHBalance(
-                        UnsafeMutablePointer(mutating: cRpc),
-                        UnsafeMutablePointer(mutating: cOwner)
-                    )
-                }
-            }
-            guard let ptr = cRespPtr else {
-                throw NSError(domain: "GoBridge", code: -2, userInfo: [NSLocalizedDescriptionKey: "Cgo 返回空指针"])
-            }
-            defer { FreeCString(ptr) } // 替换为你 Go 端导出的释放函数名
-
-            let respStr = String(cString: ptr)
-            let resp = try JSONDecoder().decode(EthBalanceResponse.self, from: Data(respStr.utf8))
-            if let errMsg = resp.error, !errMsg.isEmpty {
-                throw NSError(domain: "GoBridge", code: -3, userInfo: [NSLocalizedDescriptionKey: errMsg])
-            }
-            return resp.balance ?? "0"
+    /// 1. 离线推导以太坊公钥地址（保持原有对外返回 String 的签名不变，失败时兜底返回空字符串）
+    static func deriveAddress(from privateKey: String) -> String {
+        var cPriv = Array(privateKey.utf8CString)
+        let cRes = DeriveAddressCgo(&cPriv)
+        let result: Result<String, Error> = decodeGoResult(cRes)
+        return (try? result.get()) ?? ""
+    }
+    
+    /// 异步生成 32 字节信封主密钥及其对应的加密 Keystore JSON
+    static func createEnvelope(password: String) async -> Result<EnvelopeResult, Error> {
+        await Task.detached(priority: .userInitiated) {
+            var cPass = Array(password.utf8CString)
+            let cRes = GenerateEnvelopeCgo(&cPass)
+            return decodeGoResult(cRes)
         }.value
     }
     
-    static func batchGetBalances(
-            rpcURL: String,
-            owner: String,
-            tokens: [String]
-    ) async throws -> [String] {
-        guard !tokens.isEmpty else { return [] }
+    /// 异步解封 key.bin 中的 Keystore JSON，还原出 32 字节主密钥（64 位十六进制）
+    static func unlockEnvelope(keystoreJSON: String, password: String) async -> Result<String, Error> {
+        await Task.detached(priority: .userInitiated) {
+            var cKS = Array(keystoreJSON.utf8CString)
+            var cPass = Array(password.utf8CString)
 
-        let payload = BatchBalancesPayload(owner: owner, tokens: tokens)
-        let payloadData = try JSONEncoder().encode(payload)
-        guard let payloadString = String(data: payloadData, encoding: .utf8) else {
-            throw NSError(domain: "GoBridge", code: -1, userInfo: [NSLocalizedDescriptionKey: "编码请求失败"])
-        }
-
-        return try await Task.detached(priority: .userInitiated) {
-            let cRespPtr = rpcURL.withCString { cRpc in
-                payloadString.withCString { cPayload in
-                    FetchBalancesBatchCGO(
-                        UnsafeMutablePointer(mutating: cRpc),
-                        UnsafeMutablePointer(mutating: cPayload)
-                    )
-                }
-            }
-            guard let ptr = cRespPtr else {
-                throw NSError(domain: "GoBridge", code: -2, userInfo: [NSLocalizedDescriptionKey: "Cgo 返回空指针"])
-            }
-            defer { FreeCString(ptr) } // 替换为你 Go 端导出的内存释放函数名
-
-            let respStr = String(cString: ptr)
-            let resp = try JSONDecoder().decode(BatchBalancesResponse.self, from: Data(respStr.utf8))
-            if let errMsg = resp.error, !errMsg.isEmpty {
-                throw NSError(domain: "GoBridge", code: -3, userInfo: [NSLocalizedDescriptionKey: errMsg])
-            }
-            return resp.balances ?? []
+            let cRes = UnlockEnvelopeCgo(&cKS, &cPass)
+            return decodeGoResult(cRes)
         }.value
+    }
+    
+    /// 使用新密码重新封装 32 字节主密钥，返回更新后的 Keystore JSON 字符串
+    static func wrapEnvelope(masterKeyHex: String, newPassword: String) async -> Result<String, Error> {
+        await Task.detached(priority: .userInitiated) {
+            var cKey = Array(masterKeyHex.utf8CString)
+            var cPass = Array(newPassword.utf8CString)
+
+            let cRes = WrapEnvelopeCgo(&cKey, &cPass)
+            return decodeGoResult(cRes)
+        }.value
+    }
+    
+    /// 使用 32 字节主密钥（64 位十六进制）加密明文 JSON 字符串，返回可直接写入 data.bin 的 Base64 密文
+    static func encryptData(masterKeyHex: String, plaintext: String) -> Result<String, Error> {
+        var cKey = Array(masterKeyHex.utf8CString)
+        var cPlain = Array(plaintext.utf8CString)
+
+        let cRes = EncryptDataCgo(&cKey, &cPlain)
+        return decodeGoResult(cRes)
+    }
+    
+    /// 使用 32 字节主密钥（64 位十六进制）解密 data.bin 中的 Base64 密文，还原明文 JSON 字符串
+    static func decryptData(masterKeyHex: String, cipherBase64: String) -> Result<String, Error> {
+        var cKey = Array(masterKeyHex.utf8CString)
+        var cCipher = Array(cipherBase64.utf8CString)
+
+        let cRes = DecryptDataCgo(&cKey, &cCipher)
+        return decodeGoResult(cRes)
     }
 }

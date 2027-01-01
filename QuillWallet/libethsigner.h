@@ -19,14 +19,11 @@ typedef struct { const char *p; ptrdiff_t n; } _GoString_;
 /* Start of preamble from import "C" comments.  */
 
 
-
-#line 3 "signer.go"
+#line 3 "export.go"
 
 #include <stdlib.h>
 
 #line 1 "cgo-generated-wrapper"
-
-
 
 
 /* End of preamble from import "C" comments.  */
@@ -82,27 +79,26 @@ typedef struct { void *data; GoInt len; GoInt cap; } GoSlice;
 extern "C" {
 #endif
 
-extern char* FetchTokenInfoCGO(char* rpcURL, char* tokenAddress);
-extern char* FetchTokenInfoBatchCGO(char* rpcURL, char* tokenAddressesJSON);
-extern char* FetchBalancesBatchCGO(char* rpcURL, char* payloadJSON);
-extern char* GetNonce(char* reqJSON);
-extern char* EstimateGasAndFee(char* reqJSON);
-extern char* PersonalSign(char* privHex, char* messageHex);
-extern char* SignTxOffline(char* privHex, char* txJSON);
-extern char* BroadcastRawTx(char* reqJSON);
 extern void FreeCString(char* ptr);
-extern char* SignTypedDataV4(char* privHex, char* typedDataJSON);
-extern char* WalletGetBlockByNumber(char* rpcURL, char* block);
-extern char* WalletGetFeeHistory(char* rpcURL, char* paramsJSON);
-extern char* GetETHBalance(char* rpcURL, char* ownerAddress);
-extern char* SimulateV1(char* reqJSON);
-extern char* EstimateGas(char* reqJSON);
-extern char* DeriveAddress(char* privHex);
-extern char* CreateEnvelopeFFI(char* password);
-extern char* UnlockEnvelopeFFI(char* keystoreJSON, char* password);
-extern char* WrapEnvelopeFFI(char* masterKeyHex, char* newPassword);
-extern char* EncryptDataFFI(char* masterKeyHex, char* plaintext);
-extern char* DecryptDataFFI(char* masterKeyHex, char* cipherBase64);
+extern char* GetBlockByNumberCgo(char* rpcURL, char* block);
+extern char* GetBalanceCgo(char* rpcURL, char* ownerAddress);
+extern char* GetNonceCgo(char* rpcURL, char* address, char* tag);
+extern char* GetFeeHistoryCgo(char* rpcURL, char* paramsJSON);
+extern char* SignMessageCgo(char* key, char* message);
+extern char* SignTxCgo(char* key, char* txJSON);
+extern char* SignTypedV4Cgo(char* keyHex, char* jsonStr);
+extern char* SendRawTxCgo(char* rpcURL, char* rawTxHex);
+extern char* SimulateV1Cgo(char* rpcURL, char* reqJSON);
+extern char* EstimateGasCgo(char* rpcURL, char* reqJSON);
+extern char* FetchTokenInfoCgo(char* rpcURL, char* tokenAddress);
+extern char* FetchTokenInfoBatchCgo(char* rpcURL, char* tokenAddressesJSON);
+extern char* FetchTokenBalanceBatchCgo(char* rpcURL, char* ownerAddress, char* tokenAddressesJSON);
+extern char* DeriveAddressCgo(char* privHex);
+extern char* GenerateEnvelopeCgo(char* password);
+extern char* UnlockEnvelopeCgo(char* keystoreJSON, char* password);
+extern char* WrapEnvelopeCgo(char* masterKeyHex, char* newPassword);
+extern char* EncryptDataCgo(char* masterKeyHex, char* plaintext);
+extern char* DecryptDataCgo(char* masterKeyHex, char* cipherBase64);
 
 #ifdef __cplusplus
 }

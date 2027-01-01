@@ -59,7 +59,7 @@ final class GasFeeProvider {
             blockCount: 1,
             newestBlock: "latest",
             rewardPercentiles: [ Double(normal.tier), Double(fast.tier)]
-        )
+        ).get()
 
         guard let lastBaseFeeHex = history.baseFeePerGas.last,
               let nextBaseFeeWei = Self.parseHexWei(lastBaseFeeHex),

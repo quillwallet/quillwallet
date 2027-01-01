@@ -470,7 +470,7 @@ struct StandardRequestBubbleView: View {
             
         case "personal_sign":
             guard let privKey = server.unlockedPrivateKey, !privKey.isEmpty else { return }
-            if case .success(let signature) = EthSignerBridge.personalSign(privateKey: privKey, rawParamsJSON: request.rawParams) {
+            if case .success(let signature) = EthSignerBridge.signMessage(privateKey: privKey, rawParamsJSON: request.rawParams) {
                 server.sendResponse(id: request.id, result: signature, error: nil, to: request.connection)
             }
             
