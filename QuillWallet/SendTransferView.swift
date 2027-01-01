@@ -6,6 +6,9 @@ struct SendTransferView: View {
     @ObservedObject var server: WalletWSServer
     @ObservedObject var addressBook = DatastoreManager.shared
     @Binding var isPresented: Bool
+    
+    // 新增：支持从代币详情页预选代入
+    var initialToken: ERC20Token? = nil
 
     @ObservedObject var datastore = DatastoreManager.shared
     @State private var selectedToken: ERC20Token? = nil
@@ -46,7 +49,11 @@ struct SendTransferView: View {
                 .transition(.move(edge: .trailing))
                 .zIndex(3)
             } else {
-                transferContentView.zIndex(1)
+                transferContentView.zIndex(1).onAppear {
+                    if selectedToken == nil, let preset = initialToken {
+                        selectedToken = preset
+                    }
+                }
             }
         }
         .background(theme.bgCanvas)

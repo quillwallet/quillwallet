@@ -25,6 +25,10 @@ struct HomeWalletView: View {
     @State private var showNetworkManage = false
     @State private var showImportAccount = false
     
+    // token detail page
+    @State private var showTokenDetail = false
+    @State private var selectedDetailToken: ERC20Token? = nil
+    
     var body: some View {
         Group {
             if showAccountManage {
@@ -52,6 +56,12 @@ struct HomeWalletView: View {
                 NetworkManagementView(isPresented: $showNetworkManage)
                     .transition(.move(edge: .trailing))
                     .zIndex(2)
+            } else if showTokenDetail, let detailToken = selectedDetailToken {
+                TokenDetailView(
+                    server: server, token: detailToken, isPresented: $showTokenDetail
+                )
+                .transition(.move(edge: .trailing))
+                .zIndex(2)
             } else {
                 homeContentView
                     .transition(.opacity)
@@ -272,40 +282,16 @@ struct HomeWalletView: View {
             ForEach(Array(visibleTokens.enumerated()), id: \.element.id) { index, token in
                 let info = currentBalanceMap[token.contractAddress.lowercased()]
 
-                HStack(spacing: 12) {
-                    Image(systemName: token.displayIcon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(theme.brandAccent)
-                        .frame(width: 32, height: 32)
-                        .background(theme.brandAccent.opacity(0.14))
-                        .clipShape(Circle())
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(token.symbol)
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(theme.textPrimary)
-                        Text(token.name)
-                            .font(.caption2)
-                            .foregroundStyle(theme.textSecondary)
+                TokenRowView (
+                    token: token,
+                    info: info,
+                    onTap: {
+                        selectedDetailToken = token
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) {
+                            showTokenDetail = true
+                        }
                     }
-
-                    Spacer()
-
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("\(info?.balance ?? "0.00") \(token.symbol)")
-                            .font(.subheadline)
-                            .fontWeight(.medium)
-                            .foregroundStyle(theme.textPrimary)
-                            .monospacedDigit()
-                        Text("\(info?.usdValue ?? "0.00") USD")
-                            .font(.caption2)
-                            .foregroundStyle(theme.textSecondary)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .contentShape(Rectangle())
+                )
 
                 if index < visibleTokens.count - 1 {
                     Rectangle()
@@ -458,3 +444,57 @@ struct HomeWalletView: View {
     }
 }
 
+private struct TokenRowView: View {
+    @ObservedObject private var theme = ThemeManager.shared
+    let token: ERC20Token
+    let info: TokenBalanceInfo?
+    let onTap: () -> Void // 1. 定义在这里：接收外部传入的点击动作
+
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: token.displayIcon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(theme.brandAccent)
+                .frame(width: 32, height: 32)
+                .background(theme.brandAccent.opacity(0.14))
+                .clipShape(Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(token.symbol)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(theme.textPrimary)
+                Text(token.name)
+                    .font(.caption2)
+                    .foregroundStyle(theme.textSecondary)
+            }
+
+            Spacer()
+
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(info?.balance ?? "0.00") \(token.symbol)")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .foregroundStyle(theme.textPrimary)
+                    .monospacedDigit()
+                Text("\(info?.usdValue ?? "0.00") USD")
+                    .font(.caption2)
+                    .foregroundStyle(theme.textSecondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isHovered ? theme.bgHover.opacity(0.6) : Color.clear)
+        )
+        .onTapGesture {
+            onTap()
+        }
+        .animation(.easeOut(duration: 0.14), value: isHovered)
+        .onHover { isHovered = $0 }
+    }
+}

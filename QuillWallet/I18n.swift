@@ -24,6 +24,7 @@ final class I18n: ObservableObject {
     var appConfirm: String = ""
     var appSave: String = ""
     var appCopyAddress: String = ""
+    var appCopied: String = ""
     
     // - Lock Screen
     var lockCreateWallet = ""
@@ -56,6 +57,15 @@ final class I18n: ObservableObject {
     var homeImportHint = ""
     var homeImportConfirm = ""
     var homeExitUSB = ""
+    
+    // token detail
+    var tokenDetailSend = ""
+    var tokenDetailReceive = ""
+    var tokenDetailNetwork = ""
+    var tokenDetailType = ""
+    var tokenDetailContract = ""
+    var tokenDetailDecimals = ""
+    var tokenDetailExplorer = ""
     
     // Network Switcher
     var networkSwitcherTitle = ""
@@ -369,6 +379,7 @@ final class I18n: ObservableObject {
         appConfirm = "Confirm"
         appSave = "Save"
         appCopyAddress = "Copy Address"
+        appCopied = "Copied"
         
         lockCreateWallet = "Create New Wallet"
         lockCreateHint = "Set a strong password to protect your wallet"
@@ -399,6 +410,14 @@ final class I18n: ObservableObject {
         homeImportHint = "Import a private key to manage assets and connect to DApps"
         homeImportConfirm = "Import Account"
         homeExitUSB = "Eject USB Safely"
+        
+        tokenDetailSend = "Send"
+        tokenDetailReceive = "Receive"
+        tokenDetailNetwork = "Network"
+        tokenDetailType = "Asset Type"
+        tokenDetailContract = "Contract"
+        tokenDetailDecimals = "Decimals"
+        tokenDetailExplorer = "View on Block Explorer"
         
         networkSwitcherTitle = "Select Network"
         networkSwitcherSearchHint = "Search network or Chain ID"
@@ -671,6 +690,7 @@ final class I18n: ObservableObject {
         appConfirm = "确定"
         appSave = "保存"
         appCopyAddress = "复制地址"
+        appCopied = "已复制地址"
         
         lockCreateWallet = "创建新钱包"
         lockCreateHint = "设置高强度锁屏密码以保护钱包"
@@ -701,6 +721,14 @@ final class I18n: ObservableObject {
         homeImportHint = "导入私钥以管理资产与连接 DApp"
         homeImportConfirm = "导入账户"
         homeExitUSB = "安全推出USB设备"
+        
+        tokenDetailSend = "发送"
+        tokenDetailReceive = "收款"
+        tokenDetailNetwork = "所属网络"
+        tokenDetailType = "资产类型"
+        tokenDetailContract = "合约地址"
+        tokenDetailDecimals = "精度 (Decimals)"
+        tokenDetailExplorer = "在区块浏览器中查看"
         
         networkSwitcherTitle = "切换网络"
         networkSwitcherSearchHint = "搜索网络或 Chain ID"
