@@ -242,7 +242,7 @@ struct StandardRequestBubbleView: View {
     private var personalSignCard: some View {
         AdaptiveCard(padding: 14, cornerRadius: 12) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(i18n.signRequestPersonal)
+                Text(" "+i18n.signRequestPersonal)
                     .font(.subheadline)
                     .fontWeight(.bold)
                     .foregroundStyle(theme.textPrimary)
@@ -253,7 +253,6 @@ struct StandardRequestBubbleView: View {
                     .textSelection(.enabled)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(theme.bgCanvas)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
